@@ -571,7 +571,7 @@ td .gold,.gold{color:var(--gold)}
 
 /* ===== الثيم الأخير: كحلي + أزرار كبسولة + بدون ذهبي + خلفية متحركة بطيئة ===== */
 :root{--bg:#0a1026;--bg2:#0e1630;--glass:#0e1630;--glass2:#0e1630;--line:#1d2850;--line2:#2c3c6e;--muted:#8fa0c8;--gold:#9fc0ff}
-html.fx body{background:linear-gradient(180deg,#0b1430 0%,#0a1026 55%,#0b1a3d 100%) fixed}
+html.fx body{background:transparent}
 .top{background:rgba(8,13,32,.82)}
 .panel,.ddp,.umenu{background:rgba(14,22,48,.78)}
 .btn{border-radius:999px;padding-inline:24px}
@@ -609,7 +609,7 @@ html.fx body{background:linear-gradient(180deg,#0b1430 0%,#0a1026 55%,#0b1a3d 10
 .hsoc .btn{gap:10px;padding:12px 24px}.hsoc .btn img{height:20px;width:auto}
 @media(max-width:820px){.hsplit{grid-template-columns:1fr}.hlb{order:-1}.ht{padding:24px 10px}}
 @media(max-width:520px){.hgrid{gap:10px}.ht,.ht:nth-child(n+4){grid-column:span 3}.ht:nth-child(5){grid-column:span 6}}
-html.fx{background:#0a1026}
+html.fx{background:linear-gradient(180deg,#0b1430 0%,#0a1026 55%,#0b1a3d 100%) fixed #0a1026}
 /* حركة المربعات عند الماوس */
 .ht{position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,background .25s,box-shadow .25s}
 .ht::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 160px at 50% 0%,rgba(91,155,255,.28),transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
