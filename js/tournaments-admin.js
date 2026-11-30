@@ -148,6 +148,7 @@
     const t = ts[dTid], gid = t.gid, g = gv[gid];
     if (g && g.status === "open" && g.endsAt > App.now()) return App.toast("أنهِ التسجيل أولاً");
     const live = Object.entries(ent[gid] || {}).map(([uid, e]) => ({ uid, name: e.name })), names = live.map((p) => p.name);
+    const avatars = await Reel.loadAvatars(db, live);
     const total = Math.min(t.max, live.length);
     let pool = live.slice(); drawn = [];
     spinning = true; $("dStart").disabled = true;
@@ -156,7 +157,7 @@
         const pick = Fair.pickWinners(pool, 1)[0];                     // الاختيار قبل الأنيميشن، آمن وعشوائي بالتساوي
         pool = pool.filter((p) => p.uid !== pick.uid);
         $("reveal").classList.remove("show");
-        await Reel.spin($("case"), $("track"), names, pick.name);
+        await Reel.spin($("case"), $("track"), names, pick.name, { avatars });
         $("reveal").textContent = "⚔️ " + pick.name; $("reveal").classList.add("show");
         drawn.push(pick);
         $("wlist").innerHTML = drawn.map((w, k) => `<div>${k + 1}. <span>${esc(w.name)}</span></div>`).join("");

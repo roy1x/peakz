@@ -143,6 +143,7 @@
     if (!g || isOpen(g)) return App.toast("أنهِ الدخول أولاً");      // ما بنسحب والدخول لسا مفتوح
     const live = Object.entries(entries[dGid] || {}).map(([uid, e]) => ({ uid, name: e.name }));
     const names = live.map((p) => p.name);
+    const avatars = await Reel.loadAvatars(db, live);
     let pool = live.filter((p) => !winners.some((w) => w.uid === p.uid));
     if (!pool.length) return App.toast("ما في مشاركين متبقين للسحب");
     spinning = true; $("dStart").disabled = $("dMore").disabled = true;
@@ -152,7 +153,7 @@
       const pick = Fair.pickWinners(pool, 1)[0];
       pool = pool.filter((p) => p.uid !== pick.uid);
       $("reveal").classList.remove("show");
-      await Reel.spin($("case"), $("track"), names, pick.name);
+      await Reel.spin($("case"), $("track"), names, pick.name, { avatars });
       $("reveal").textContent = "🏆 " + pick.name; $("reveal").classList.add("show");
       winners.push(pick); renderWinners();
       const obj = {}; winners.forEach((w) => (obj[w.uid] = { name: w.name }));   // نحفظ كل فائز فور طلوعه

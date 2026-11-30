@@ -22,21 +22,36 @@
   const defaultEnd = () => { const sh = new Date(Date.now() + JO), mid = Date.UTC(sh.getUTCFullYear(), sh.getUTCMonth(), sh.getUTCDate()); let k = (5 - sh.getUTCDay() + 7) % 7; if (k === 0) k = 7; return mid + k * DAY - JO; };
   const target = (v) => { let t = Number(v.endsAt) || 0; if (!t) return defaultEnd(); if (Date.now() > t && v.weekly !== false) t += Math.ceil((Date.now() - t) / WEEK) * WEEK; return t; };
   const pad = (n) => String(n).padStart(2, "0");
+  const av = (name) => `<span class="ccl-av big">${esc((name || "").trim().charAt(0).toUpperCase())}</span>`;
+  const crown = '<svg class="ccl-crown" viewBox="0 0 48 32" aria-hidden="true"><path d="M4 28 L2 8 l12 9 L24 2 l10 15 L46 8 l-2 20z" fill="currentColor"/></svg>';
+  const pod = (r, i) => `<div class="ccl-pod p${i}">${i === 1 ? crown : ""}${av(r.name)}<span class="ccl-rank">${i}</span><div class="ccl-name">${r.name ? esc(r.name) : "—"}</div>${r.wager ? `<small>الويجر</small><b dir="ltr">${esc(money(r.wager))}</b>` : ""}${r.prize ? `<span class="ccl-prize" dir="ltr">${esc(money(r.prize))}</span>` : ""}</div>`;
   let v = {}, timer = null;
   function tick() {
     const el = $("hlbCd"); if (!el) return;
     const ms = target(v) - Date.now();
     if (ms <= 0) { el.innerHTML = ""; return; }
-    el.innerHTML = [[Math.floor(ms / DAY), "d"], [Math.floor(ms / 3600000) % 24, "h"], [Math.floor(ms / 60000) % 60, "m"], [Math.floor(ms / 1000) % 60, "s"]].map(([n, u]) => `<span><b>${pad(n)}</b>${u}</span>`).join("");
+    el.innerHTML = [[Math.floor(ms / DAY), "الأيام"], [Math.floor(ms / 3600000) % 24, "الساعات"], [Math.floor(ms / 60000) % 60, "الدقائق"], [Math.floor(ms / 1000) % 60, "الثواني"]].map(([n, l]) => `<div><b>${pad(n)}</b><small>${l}</small></div>`).join("");
   }
   function render() {
-    const rows = v.rows || {}, top = [1, 2, 3].map((i) => rows[i] || {});
-    $("hlb").innerHTML = `<div class="hlb-h"><b>ليدر بورد CrownCases</b><span class="hlb-chip" dir="ltr">$100</span></div>
-      <div class="hlb-cd" dir="ltr" id="hlbCd"></div>
-      ${top.map((r, i) => `<div class="hlb-r"><span class="hlb-n ${i ? "" : "g"}">${i + 1}</span><span class="nm">${r.name ? esc(r.name) : "—"}</span>${r.wager ? `<b dir="ltr">${esc(money(r.wager))}</b>` : ""}</div>`).join("")}
+    const rows = v.rows || {}, L = [1, 2, 3].map((i) => rows[i] || {});
+    $("hlb").innerHTML = `<div class="hlbx-h"><span class="hlbx-t">ليدر بورد CrownCases</span><span class="hlb-chip" dir="ltr">$100</span></div>
+      <div class="ccl-podium">${pod(L[1], 2)}${pod(L[0], 1)}${pod(L[2], 3)}</div>
+      <div class="ccl-end"><div class="ccl-title">ينتهي الليدر بورد بعد</div><div class="ccl-cd" dir="ltr" id="hlbCd"></div></div>
       <a class="btn ghost" href="leaderboard.html">الليدر بورد كامل</a>`;
     tick(); clearInterval(timer); timer = setInterval(tick, 1000);
   }
   render();
+  // تنقّل الأقسام: نقاط جانبية + ظهور تدريجي
+  (function () {
+    document.documentElement.classList.add("home");
+    const secs = [...document.querySelectorAll(".hmain .pg")], dots = $("hdots");
+    dots.innerHTML = secs.map((s) => `<a href="#${s.id}"></a>`).join("");
+    const ds = [...dots.children];
+    if (!("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in"); const i = secs.indexOf(e.target); ds.forEach((d, k) => d.classList.toggle("on", k === i)); }
+    }), { threshold: 0.45 });
+    secs.forEach((s) => { s.classList.add("rv"); io.observe(s); });
+  })();
   db.ref("ccBoard").on("value", (s) => { v = s.val() || {}; render(); }, () => {});
 })();

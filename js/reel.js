@@ -18,13 +18,38 @@
   const tick = () => tone(900 + Math.random() * 120, 0.05, "square", 0.05);
   const winSound = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.5, "triangle", 0.12, i * 0.09)); };
 
+  // صورة المشارك من كيك (بس من دومينات كيك)، وإذا ما في صورة أو فشل تحميلها بتظهر أول حرف من الاسم
+  const okUrl = (u) => typeof u === "string" && /^https:\/\/([a-z0-9-]+\.)*kick\.com\//i.test(u);
+  function avatarEl(name, avs) {
+    const d = document.createElement("span"); d.className = "ca";
+    const letter = () => { d.textContent = (String(name || "").trim().charAt(0) || "?").toUpperCase(); };
+    const u = avs && avs[name];
+    if (okUrl(u)) {
+      const im = document.createElement("img"); im.src = u; im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async";
+      im.onerror = () => { d.textContent = ""; letter(); };
+      d.appendChild(im);
+    } else letter();
+    return d;
+  }
+  // يجيب صور المشاركين من users/{uid}/avatar → خريطة {الاسم: رابط}
+  async function loadAvatars(db, list) {
+    const out = {};
+    try {
+      const todo = list.filter((p) => p && p.uid);
+      for (let i = 0; i < todo.length; i += 25) {
+        await Promise.all(todo.slice(i, i + 25).map((p) => db.ref("users/" + p.uid + "/avatar").once("value").then((s) => { const u = s.val(); if (okUrl(u)) out[p.name] = u; }).catch(() => {})));
+      }
+    } catch (e) {}
+    return out;
+  }
+
   // trackEl داخل caseEl. names = أسماء المشاركين (للحشو)، winner = الاسم الفائز
   function spin(caseEl, trackEl, names, winner, opts) {
     opts = opts || {};
     audio();
     const dur = opts.duration || 7000;
     const W = 52 + Math.floor(Math.random() * 8);            // مكان بطاقة الفائز بالشريط
-    const pool = names.length ? names : [winner];
+    const pool = names.length ? names : [winner], avs = opts.avatars || {};
     // نبني البطاقات ثم نكتب الأسماء بـ textContent (أمان من XSS)
     let prev = "";
     trackEl.innerHTML = "";
@@ -36,6 +61,7 @@
       }
       prev = n;
       const c = document.createElement("div"); c.className = "cc " + rar() + (i === W ? " target" : "");
+      c.appendChild(avatarEl(n, avs));
       const b = document.createElement("b"); b.textContent = n; c.appendChild(b); c.appendChild(document.createElement("i"));
       trackEl.appendChild(c);
     }
@@ -61,5 +87,5 @@
       })(t0);
     });
   }
-  root.Reel = { spin, setMuted: (m) => { muted = m; }, unlock: audio };
+  root.Reel = { spin, loadAvatars, setMuted: (m) => { muted = m; }, unlock: audio };
 })(window);
