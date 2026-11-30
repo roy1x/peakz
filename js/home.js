@@ -4,7 +4,7 @@
   App.shell("home");
   const $ = (id) => document.getElementById(id);
   const url = "https://kick.com/" + C.streamerSlug;
-  $("hSt").href = url; $("hKick").href = url;
+  $("hSt").href = url; $("hKick").href = url; $("hKickPill").href = url; $("hKickTxt").textContent = "Kick.com/" + C.streamerSlug;
   if (C.discordInvite) $("hDiscord").href = C.discordInvite; else $("hDiscord").hidden = true;
 
   async function poll() {
