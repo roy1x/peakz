@@ -6,7 +6,7 @@
   let lang = "ar";
   try {
     const q = new URLSearchParams(location.search).get("lang");
-    lang = q === "en" || q === "ar" ? q : isOv ? "ar" : localStorage.getItem("lang") === "en" ? "en" : "ar";
+    lang = q === "en" || q === "ar" ? q : isOv ? "en" : localStorage.getItem("lang") === "en" ? "en" : "ar";
   } catch (e) {}
   const norm = (s) => s.replace(/\s+/g, " ");
   const N = {}; Object.keys(EN).forEach((k) => (N[norm(k)] = EN[k]));
