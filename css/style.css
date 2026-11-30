@@ -679,3 +679,41 @@ html.home{scroll-snap-type:y proximity;scroll-behavior:smooth}
 @media(max-width:600px){.cc .ca{width:52px;height:52px;font-size:22px}}
 .case.done .cc.target{background:linear-gradient(180deg,#1d3a8a,#0c1a46);color:#fff;border-color:#9fc0ff}
 .case.done .cc.target b{color:#fff}
+/* إمالة المربعات + لمعة تتبع الماوس */
+.ht{transform:perspective(800px) translateY(var(--ty,0)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform}
+.ht.moving{transition:transform .08s linear,border-color .25s,background .25s,box-shadow .25s}
+.ht::before{background:radial-gradient(240px 170px at var(--mx,50%) var(--my,0%),rgba(120,170,255,.30),transparent 70%)}
+@media(hover:hover){.ht:hover{--ty:-6px;transform:perspective(800px) translateY(var(--ty)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}}
+.ht:active{--ty:-2px}
+/* دخول تدريجي للكروت */
+@keyframes stgIn{from{opacity:0;transform:translateY(22px)}}
+.stg{animation:stgIn .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0ms)}
+@media(prefers-reduced-motion:reduce){.stg{animation:none}}
+/* ===== الرئيسية: كل قسم يظهر بحركة كأنه توّه انفتح ===== */
+html.home .rv,html.home .rv.in{opacity:1;transform:none;transition:none}
+html.home .pg .rt{transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .7s;transition-delay:var(--rd,0ms)}
+html.home .pg:not(.in) .rt{opacity:0;transform:translateY(46px) scale(.94);filter:blur(6px)}
+html.home .pg:not(.in) .rt.rl{transform:translateY(0) scale(1.18)}
+/* العناصر المتحركة بكل قسم */
+html.home #s1 h1{transition:opacity .9s ease,transform 1s cubic-bezier(.2,.8,.2,1),filter .9s,letter-spacing 1.2s cubic-bezier(.2,.8,.2,1)}
+html.home #s1:not(.in) h1{opacity:0;transform:scale(.88);filter:blur(10px);letter-spacing:.3em}
+html.home #s1 .st,html.home #s1 .hscroll{transition:opacity .8s .5s,transform .8s .5s}
+html.home #s1:not(.in) .st{opacity:0;transform:translateY(16px)}
+html.home #s1:not(.in) .hscroll{opacity:0}
+html.home #s2 .ht{transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .25s,border-color .25s,background .25s,box-shadow .25s,filter .7s}
+html.home #s2:not(.in) .ht{opacity:0;filter:blur(6px);--ty:50px}
+html.home #s2 .ht:nth-child(1){transition-delay:0ms}
+html.home #s2 .ht:nth-child(2){transition-delay:90ms}html.home #s2 .ht:nth-child(3){transition-delay:180ms}
+html.home #s2 .ht:nth-child(4){transition-delay:270ms}html.home #s2 .ht:nth-child(5){transition-delay:360ms}
+html.home #s2 .ht.moving,html.home #s2 .ht:hover{transition-delay:0ms}
+html.home #s3 .hlbx-h,html.home #s3 .ccl-pod,html.home #s3 .ccl-end,html.home #s3 .hlbx>.btn{transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1),filter .7s}
+html.home #s3:not(.in) .hlbx-h{opacity:0;transform:translateY(-24px)}
+html.home #s3:not(.in) .ccl-pod{opacity:0;transform:translateY(90px);filter:blur(5px)}
+html.home #s3 .ccl-pod.p2{transition-delay:.15s}html.home #s3 .ccl-pod.p3{transition-delay:.3s}html.home #s3 .ccl-pod.p1{transition-delay:.45s}
+html.home #s3:not(.in) .ccl-end{opacity:0;transform:translateY(30px)}html.home #s3 .ccl-end{transition-delay:.7s}
+html.home #s3:not(.in) .hlbx>.btn{opacity:0;transform:translateY(20px)}html.home #s3 .hlbx>.btn{transition-delay:.9s}
+html.home #s4 .cc-promo,html.home #s5 #hx,html.home #s5 .hsoc{transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1),filter .8s}
+html.home #s4:not(.in) .cc-promo{opacity:0;transform:translateY(60px) scale(.95);filter:blur(6px)}
+html.home #s5:not(.in) #hx{opacity:0;transform:translateY(40px)}
+html.home #s5:not(.in) .hsoc{opacity:0;transform:translateY(30px)}html.home #s5 .hsoc{transition-delay:.25s}
+@media(prefers-reduced-motion:reduce){html.home .pg *{transition:none!important}html.home .pg:not(.in) *{opacity:1!important;transform:none!important;filter:none!important}}

@@ -48,9 +48,14 @@
     dots.innerHTML = secs.map((s) => `<a href="#${s.id}"></a>`).join("");
     const ds = [...dots.children];
     if (!("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver((es) => es.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("in"); const i = secs.indexOf(e.target); ds.forEach((d, k) => d.classList.toggle("on", k === i)); }
-    }), { threshold: 0.45 });
+    // كل قسم بيعيد حركة ظهوره كل ما توصله (وبيرجع يختفي لما يطلع من الشاشة)
+    const vis = new Map();
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => vis.set(e.target, e.intersectionRatio));
+      let best = null, bestR = 0;
+      secs.forEach((s) => { const r = vis.get(s) || 0; if (r > bestR) { bestR = r; best = s; } if (r >= 0.4) s.classList.add("in"); else if (r < 0.05) s.classList.remove("in"); });
+      if (best) { const i = secs.indexOf(best); ds.forEach((d, k) => d.classList.toggle("on", k === i)); }
+    }, { threshold: [0, 0.05, 0.2, 0.4, 0.6, 0.8, 1] });
     secs.forEach((s) => { s.classList.add("rv"); io.observe(s); });
   })();
   db.ref("ccBoard").on("value", (s) => { v = s.val() || {}; render(); }, () => {});

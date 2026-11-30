@@ -196,6 +196,38 @@
   };
   const EVENTS = ["giveaways", "bonus", "tournaments"];
 
+  // ===== حركات الواجهة: إمالة المربعات + دخول تدريجي للكروت =====
+  (function () {
+    const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (rm) return;
+    // 1) إمالة ثلاثية الأبعاد خفيفة للمربعات (.ht) مع لمعة تتبع الماوس. بالأجهزة الي فيها ماوس بس
+    if (matchMedia("(hover: hover)").matches) {
+      let cur = null;
+      const reset = (el) => { el.classList.remove("moving"); el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); };
+      document.addEventListener("pointermove", (e) => {
+        const el = e.target.closest && e.target.closest(".ht");
+        if (cur && cur !== el) { reset(cur); cur = null; }
+        if (!el) return;
+        cur = el; el.classList.add("moving");
+        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        el.style.setProperty("--ry", ((x - 0.5) * 14).toFixed(2) + "deg");
+        el.style.setProperty("--rx", ((0.5 - y) * 12).toFixed(2) + "deg");
+        el.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); el.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+      }, { passive: true });
+      document.addEventListener("pointerleave", () => { if (cur) { reset(cur); cur = null; } }, true);
+    }
+    // 2) دخول الكروت وحدة ورا الثانية: بس لأول ثانيتين ونص من فتح الصفحة (حتى ما تتكرر الحركة مع كل تحديث بيانات)
+    if (/admin|overlay/.test(location.pathname) || /(^|\/)(index(\.html)?)?$/.test(location.pathname)) return;
+    const SEL = ".ticket, .gbox, .panel, .hunt, .tw, .pod, .st-card", t0 = Date.now(); let n = 0;
+    const mark = (el) => { if (el.dataset.stg || el.closest(".top, .toast, .ddp, .umenu")) return; el.dataset.stg = "1"; el.style.setProperty("--d", Math.min(n++, 9) * 70 + "ms"); el.classList.add("stg"); };
+    const mo = new MutationObserver((ms) => {
+      if (Date.now() - t0 > 2500) return mo.disconnect();
+      for (const m of ms) for (const nd of m.addedNodes) if (nd.nodeType === 1) { if (nd.matches(SEL)) mark(nd); nd.querySelectorAll && nd.querySelectorAll(SEL).forEach(mark); }
+    });
+    const start = () => { const m = document.querySelector("main"); if (!m) return; m.querySelectorAll(SEL).forEach(mark); mo.observe(m, { childList: true, subtree: true }); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  })();
+
   App.shell = function (active) {
     if (!document.documentElement.classList.contains("fx") && !/overlay/.test(location.pathname)) {
       document.documentElement.classList.add("fx");
