@@ -192,7 +192,7 @@
     tournaments: ["tournaments.html", "bracket", "البطولات", "tournaments", "تحدّي لاعبين بشجرة مباشرة"],
     leaderboard: ["leaderboard.html", "trophy", "ليدر بورد", "leaderboard"],
     stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
-    crowncases: ["crowncases.html", "gift", "CrownCases", "crowncases"],
+    crowncases: ["crowncases.html", "gift", "العروض", "crowncases"],
   };
   const EVENTS = ["giveaways", "bonus", "tournaments"];
 

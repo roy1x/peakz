@@ -734,3 +734,4 @@ html.home #s1:not(.in) .st{opacity:1;transform:none}
 .hrow .st i{width:6px;height:6px}
 .hrow .st.live{background:rgba(255,59,92,.08);border-color:rgba(255,59,92,.55);color:#ff9aab}
 .hrow .st.live i{box-shadow:0 0 8px #ff3b5c}
+.soon{text-align:center;padding:64px 20px;margin-top:8px}.soon b{font-size:clamp(28px,6vw,44px);font-weight:700;letter-spacing:.02em}

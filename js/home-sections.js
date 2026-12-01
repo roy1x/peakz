@@ -16,10 +16,6 @@
     const hDone = Object.values(hs).filter((h) => h.phase === "ended").length, tDone = Object.values(ts).filter((t) => t.final).length;
     const stats = [["مسابقات منتهية", done.length], ["فائزون", winnersN], ["بونص هانت", hDone], ["بطولات", tDone]];
     let html = "";
-    html += `<div class="panel cc-promo"><a class="cc-pbanner" href="https://crowncases.gg/r/Peakz9" target="_blank" rel="noopener sponsored"><img src="img/crowncases-banner.jpg" alt="CrownCases" loading="lazy" width="1600" height="364"></a>
-      <div class="cc-ptxt"><h2>ابدأ مع CrownCases</h2><p>سجّل من الرابط بكود الإحالة <b dir="ltr">PEAKZ9</b>، وأودع أكثر من <b dir="ltr">$20</b>، وبعدها فعّل كود البرومو <b dir="ltr">PEAKZ30</b> لتحصل على بونص <b dir="ltr">$30</b>. تنطبق شروط وأحكام البونصات.</p>
-      <div class="row"><a class="btn primary" href="https://crowncases.gg/r/Peakz9" target="_blank" rel="noopener sponsored">العب الآن</a><a class="btn ghost" href="crowncases.html">المزيد من العروض</a></div><small>+18 · العب بمسؤولية</small></div></div>`;
-    const promoHtml = html; html = "";
     const ev = [];
     G.filter((g) => g.status === "open" && g.endsAt > now).forEach((g) => ev.push(["مسابقة", g.title, g.prize || "", "تنتهي بعد " + left(g.endsAt - now), "giveaways.html", "شارك الآن"]));
     Object.values(hs).filter((h) => h.phase && h.phase !== "ended").forEach((h) => ev.push(["بونص هانت", h.title, "", h.guessOpen ? "التخمين مفتوح" : "جاري", "bonus.html", "شارك الآن"]));
@@ -29,7 +25,6 @@
     const wins = [];
     done.forEach((g) => g.winners && Object.entries(g.winners).forEach(([uid, w]) => wins.push({ uid, name: w.name || uid, prize: g.prize || g.title || "" })));
     if (wins.length) html += `<div class="hx-h"><h2>آخر الفائزين</h2></div><div class="hx-w">${wins.slice(0, 8).map((w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${/^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`).join("")}</div>`;
-    const pb = document.getElementById("hPromo"); if (pb) pb.innerHTML = promoHtml;
     box.innerHTML = html;
   }
   load().catch((e) => console.error(e));
