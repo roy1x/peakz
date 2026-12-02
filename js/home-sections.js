@@ -24,7 +24,12 @@
     if (ev.length || side) html += `<div class="hx-grid"><div>${ev.length ? `<div class="hx-h"><h2>الفعاليات الجارية</h2></div><div class="hx-ev">${ev.slice(0, 4).map((e) => `<a class="panel hx-c" href="${e[4]}"><small>${e[0]}</small><h3>${esc(e[1])}</h3>${e[2] ? `<div class="hx-p">${esc(e[2])}</div>` : ""}<div class="hx-t">${esc(e[3])}</div><span class="btn primary small">${e[5]}</span></a>`).join("")}</div>` : ""}</div>${side}</div>`;
     const wins = [];
     done.forEach((g) => g.winners && Object.entries(g.winners).forEach(([uid, w]) => wins.push({ uid, name: w.name || uid, prize: g.prize || g.title || "" })));
-    if (wins.length) html += `<div class="hx-h"><h2>آخر الفائزين</h2></div><div class="hx-w">${wins.slice(0, 8).map((w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${/^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`).join("")}</div>`;
+    if (wins.length) {
+      const item = (w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${/^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`;
+      let seq = wins.slice(0, 16); while (seq.length < 8) seq = seq.concat(seq);
+      const one = seq.map(item).join("");
+      html += `<div class="hx-h"><h2>آخر الفائزين</h2></div><div class="hx-w"><div class="hx-wt" style="--dur:${Math.max(25, seq.length * 4)}s">${one}${one}</div></div>`;
+    }
     box.innerHTML = html;
   }
   load().catch((e) => console.error(e));
