@@ -17,7 +17,7 @@
   const imgCache = {};
   const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dayLbl = (t) => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? "اليوم" : d.toDateString() === new Date(n - 864e5).toDateString() ? "أمس" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
-  const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? "الآن" : s < 3600 ? Math.floor(s / 60) + "د" : s < 86400 ? Math.floor(s / 3600) + "س" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+  const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? "الآن" : s < 3600 ? Math.floor(s / 60) + (window.I18N && I18N.lang === "en" ? "m" : "د") : s < 86400 ? Math.floor(s / 3600) + (window.I18N && I18N.lang === "en" ? "h" : "س") : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
 
   const wrap = document.createElement("div"); wrap.id = "spw";
   wrap.innerHTML = `<button class="spw-fab" id="spwFab" type="button" aria-label="الدعم الفني" translate="no">${ICON}<u id="spwBadge" hidden></u></button>
