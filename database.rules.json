@@ -174,7 +174,7 @@
       "$uid": {
         ".read": "auth.uid === $uid || auth.token.admin === true",
         "$tid": {
-          ".write": "auth.token.admin === true || (auth.uid === $uid)",
+          ".write": "auth.token.admin === true || (auth.uid === $uid && data.child('closedBy').val() !== 'admin')",
           ".validate": "newData.hasChildren(['name','subject','status','createdAt','updatedAt']) && (newData.child('name').val() === auth.token.kickName || auth.token.admin === true)",
           "subject": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
@@ -187,6 +187,12 @@
           },
           "name": {
             ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "unreadUser": {
+            ".write": "auth.uid === $uid"
+          },
+          "closedBy": {
+            ".validate": "newData.val() === 'user' || (newData.val() === 'admin' && auth.token.admin === true)"
           }
         }
       }
@@ -195,18 +201,20 @@
       "$tid": {
         ".read": "auth.token.admin === true || root.child('supportTickets').child(auth.uid).child($tid).exists()",
         "$mid": {
-          ".write": "auth.token.admin === true || (!data.exists() && root.child('supportTickets').child(auth.uid).child($tid).exists() && newData.child('by').val() === 'user' && newData.child('uid').val() === auth.uid)",
+          ".write": "auth.token.admin === true || (!data.exists() && root.child('supportTickets').child(auth.uid).child($tid).exists() && root.child('supportTickets').child(auth.uid).child($tid).child('closedBy').val() !== 'admin' && newData.child('by').val() === 'user' && newData.child('uid').val() === auth.uid)",
           ".validate": "newData.hasChildren(['by','uid','at']) && (newData.child('by').val() === 'user' || newData.child('by').val() === 'admin') && newData.child('at').val() <= now && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 2000)) && (newData.child('text').exists() || newData.child('img').val() === true)"
-        }
+        },
+        ".write": "auth.token.admin === true"
       }
     },
     "supportFiles": {
       "$tid": {
         ".read": "auth.token.admin === true || root.child('supportTickets').child(auth.uid).child($tid).exists()",
         "$mid": {
-          ".write": "auth.token.admin === true || (!data.exists() && root.child('supportTickets').child(auth.uid).child($tid).exists() && newData.exists())",
+          ".write": "auth.token.admin === true || (!data.exists() && root.child('supportTickets').child(auth.uid).child($tid).exists() && root.child('supportTickets').child(auth.uid).child($tid).child('closedBy').val() !== 'admin' && newData.exists())",
           ".validate": "newData.isString() && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/) && newData.val().length < 400000"
-        }
+        },
+        ".write": "auth.token.admin === true"
       }
     }
   }
