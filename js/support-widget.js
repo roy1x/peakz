@@ -169,9 +169,13 @@
   }
   function head() {
     const t = cur && tickets.find((x) => x.tid === cur.tid), hd = $("spwHd"); if (!t || !hd) return;
-    const closed = t.status === "closed";
-    hd.innerHTML = `<b>${esc(t.subject || "")}</b><small><span class="sp-st ${closed ? "c" : "o"}">${closed ? "مغلقة" : "مفتوحة"}</span> · <button type="button" class="spw-lnk" id="spwTg">${closed ? "إعادة فتح" : "إغلاق"}</button></small>`;
-    $("spwTg").onclick = () => db.ref("supportTickets/" + cur.uid + "/" + cur.tid).update({ status: closed ? "open" : "closed", updatedAt: TS }).catch(() => {});
+    const closed = t.status === "closed", lock = closed && t.closedBy === "admin";
+    hd.innerHTML = `<b>${esc(t.subject || "")}</b><small><span class="sp-st ${closed ? "c" : "o"}">${closed ? "مغلقة" : "مفتوحة"}</span>${lock ? "" : ` · <button type="button" class="spw-lnk" id="spwTg">${closed ? "إعادة فتح" : "إغلاق"}</button>`}</small>`;
+    if (!lock) $("spwTg").onclick = () => db.ref("supportTickets/" + cur.uid + "/" + cur.tid).update({ status: closed ? "open" : "closed", closedBy: closed ? null : "user", updatedAt: TS }).catch(() => {});
+    const f = $("spForm"), nt = $("spwLock");
+    if (f) f.hidden = lock;
+    if (lock && !nt) { f.insertAdjacentHTML("afterend", `<div class="spw-lock" id="spwLock"><span>التذكرة مغلقة من فريق الدعم. إذا احتجت مساعدة افتح محادثة جديدة.</span><button class="btn primary small" id="spwNew2">+ محادثة جديدة</button></div>`); $("spwNew2").onclick = () => { view = "new"; render(); }; }
+    if (!lock && nt) nt.remove();
   }
 
   async function post(ownerUid, tid, text, img, isFirst) {
@@ -181,7 +185,7 @@
     if (img) msg.img = true;
     const up = {}; up["supportMsgs/" + tid + "/" + mk] = msg;
     if (img) up["supportFiles/" + tid + "/" + mk] = img;
-    if (!isFirst) { const b = "supportTickets/" + ownerUid + "/" + tid + "/"; up[b + "updatedAt"] = TS; up[b + "last"] = (text || "📷 صورة").slice(0, 80); up[b + "lastBy"] = "user"; up[b + "unreadAdmin"] = true; up[b + "unreadUser"] = false; up[b + "status"] = "open"; }
+    if (!isFirst) { const b = "supportTickets/" + ownerUid + "/" + tid + "/"; up[b + "updatedAt"] = TS; up[b + "last"] = (text || "📷 صورة").slice(0, 80); up[b + "lastBy"] = "user"; up[b + "unreadAdmin"] = true; up[b + "unreadUser"] = false; up[b + "status"] = "open"; up[b + "closedBy"] = null; }
     await db.ref().update(up);
   }
 

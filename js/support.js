@@ -178,11 +178,11 @@
     const closed = t.status === "closed";
     hd.innerHTML = `<b>${esc(t.subject || "")}</b><small>${ADMIN ? (banned[t.uid] ? "🚫 مبند · " : "") + (/^kick_\d+$/.test(t.uid) ? `<a href="user.html?id=${esc(t.uid)}">${esc(t.name || "")}</a>` : esc(t.name || "")) + " · " : ""}<span class="sp-st ${closed ? "c" : "o"}">${closed ? "مغلقة" : "مفتوحة"}</span></small>`;
     ac.innerHTML = `<button class="btn small" id="spTg">${closed ? "إعادة فتح" : "إغلاق التذكرة"}</button>${ADMIN ? `<button class="btn small danger" id="spDel">حذف</button>` : ""}`;
-    document.getElementById("spTg").onclick = () => db.ref("supportTickets/" + cur.uid + "/" + cur.tid).update({ status: closed ? "open" : "closed", updatedAt: TS }).catch(() => {});
+    document.getElementById("spTg").onclick = () => db.ref("supportTickets/" + cur.uid + "/" + cur.tid).update({ status: closed ? "open" : "closed", closedBy: closed ? null : (ADMIN ? "admin" : "user"), updatedAt: TS }).catch(() => {});
     if (ADMIN) document.getElementById("spDel").onclick = async () => {
       if (!confirm("حذف هالتذكرة وكل رسائلها نهائياً؟")) return;
       const { uid, tid } = cur;
-      try { await db.ref().update({ ["supportTickets/" + uid + "/" + tid]: null, ["supportMsgs/" + tid]: null, ["supportFiles/" + tid]: null }); } catch (e) { alert("ما انحذفت"); }
+      try { await db.ref().update({ ["supportTickets/" + uid + "/" + tid]: null, ["supportMsgs/" + tid]: null, ["supportFiles/" + tid]: null }); } catch (e) { console.error(e); alert("ما انحذفت: " + (e && e.code ? e.code : e) + "\nتأكد إنك عملت Publish لآخر قواعد Firebase"); }
     };
   }
 
@@ -198,7 +198,7 @@
     if (!isFirst) {
       const base = "supportTickets/" + ownerUid + "/" + tid + "/";
       up[base + "updatedAt"] = TS; up[base + "last"] = (text || "📷 صورة").slice(0, 80); up[base + "lastBy"] = ADMIN ? "admin" : "user";
-      if (ADMIN) { up[base + "unreadUser"] = true; up[base + "unreadAdmin"] = false; } else { up[base + "unreadAdmin"] = true; up[base + "unreadUser"] = false; up[base + "status"] = "open"; }
+      if (ADMIN) { up[base + "unreadUser"] = true; up[base + "unreadAdmin"] = false; } else { up[base + "unreadAdmin"] = true; up[base + "unreadUser"] = false; up[base + "status"] = "open"; up[base + "closedBy"] = null; }
     }
     await db.ref().update(up);
   }
