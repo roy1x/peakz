@@ -9,13 +9,13 @@
   const MAXTXT = 2000, IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
   const TABS = `<h1 class="plain">لوحة التحكم</h1><div class="atabs"><a href="admin.html">🎟️ المسابقات</a><a href="admin-bonus.html">🎯 البونص هانت</a><a href="admin-tournaments.html">⚔️ البطولات</a><a href="admin-slots.html">🎰 السلوت كول</a><a href="admin-profiles.html">👤 البروفايلات</a><a href="admin-stats.html">📊 الإحصائيات</a><a href="admin-support.html" class="on">💬 الدعم</a><a href="admin-database.html">🗄️ قاعدة البيانات</a></div>`;
 
-  let me = null, all = [], cur = null, msgsRef = null, filter = "all", query = "", composing = false, pending = null, lastSend = 0;
+  let banned = {}, me = null, all = [], cur = null, msgsRef = null, filter = "all", query = "", composing = false, pending = null, lastSend = 0;
   const imgCache = {};
 
   const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dayKey = (t) => new Date(t).toDateString();
   const dayLbl = (t) => { const d = new Date(t), n = new Date(); const y = new Date(n - 864e5); return d.toDateString() === n.toDateString() ? "اليوم" : d.toDateString() === y.toDateString() ? "أمس" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
-  const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? "الآن" : s < 3600 ? Math.floor(s / 60) + "د" : s < 86400 ? Math.floor(s / 3600) + "س" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+  const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? "الآن" : s < 3600 ? Math.floor(s / 60) + (window.I18N && I18N.lang === "en" ? "m" : "د") : s < 86400 ? Math.floor(s / 3600) + (window.I18N && I18N.lang === "en" ? "h" : "س") : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
   const unreadOf = (t) => (ADMIN ? t.unreadAdmin : t.unreadUser) === true;
 
   App.onUser((u) => {
@@ -49,6 +49,7 @@
       markRead();
     }, () => { document.getElementById("spItems").innerHTML = `<div class="empty">ما قدرت أحمّل التذاكر</div>`; });
     if (ADMIN) {
+      db.ref("bans").on("value", (b) => { banned = {}; const v = b.val() || {}; Object.keys(v).forEach((k) => { if (v[k] && v[k].active === true) banned[k] = 1; }); renderList(); renderHead(); }, () => {});
       document.getElementById("spq").oninput = (e) => { query = e.target.value.trim().toLowerCase(); renderList(); };
       document.getElementById("spF").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; [...document.querySelectorAll("#spF button")].forEach((x) => x.classList.toggle("on", x === b)); renderList(); };
     } else document.getElementById("spNew").onclick = newForm;
@@ -66,7 +67,7 @@
     if (!L.length) { box.innerHTML = `<div class="sp-none">${all.length ? "ما في نتائج" : ADMIN ? "ما في تذاكر لسا" : "ما عندك تذاكر. اضغط «تذكرة جديدة» لتبدأ"}</div>`; return; }
     box.innerHTML = L.map((t) => `<button class="sp-it ${cur && cur.tid === t.tid ? "on" : ""} ${unreadOf(t) ? "unr" : ""}" data-t="${esc(t.tid)}" data-u="${esc(t.uid)}">
       <span class="sp-av">${ADMIN ? esc((t.name || "?")[0].toUpperCase()) : "💬"}</span>
-      <span class="sp-tx"><b>${esc(t.subject || "")}</b><small>${ADMIN ? esc(t.name || "") + " · " : ""}${esc(t.last || "")}</small></span>
+      <span class="sp-tx"><b>${esc(t.subject || "")}</b><small>${ADMIN ? (banned[t.uid] ? "🚫 مبند · " : "") + esc(t.name || "") + " · " : ""}${esc(t.last || "")}</small></span>
       <span class="sp-mt"><i>${ago(t.updatedAt || t.createdAt || Date.now())}</i>${t.status === "closed" ? `<em>مغلقة</em>` : unreadOf(t) ? `<u></u>` : ""}</span></button>`).join("");
     box.querySelectorAll(".sp-it").forEach((b) => (b.onclick = () => openT(b.dataset.u, b.dataset.t)));
   }
@@ -175,7 +176,7 @@
     const t = all.find((x) => x.tid === cur.tid); if (!t) return;
     const hd = document.getElementById("spHd"), ac = document.getElementById("spAc"); if (!hd) return;
     const closed = t.status === "closed";
-    hd.innerHTML = `<b>${esc(t.subject || "")}</b><small>${ADMIN ? (/^kick_\d+$/.test(t.uid) ? `<a href="user.html?id=${esc(t.uid)}">${esc(t.name || "")}</a>` : esc(t.name || "")) + " · " : ""}<span class="sp-st ${closed ? "c" : "o"}">${closed ? "مغلقة" : "مفتوحة"}</span></small>`;
+    hd.innerHTML = `<b>${esc(t.subject || "")}</b><small>${ADMIN ? (banned[t.uid] ? "🚫 مبند · " : "") + (/^kick_\d+$/.test(t.uid) ? `<a href="user.html?id=${esc(t.uid)}">${esc(t.name || "")}</a>` : esc(t.name || "")) + " · " : ""}<span class="sp-st ${closed ? "c" : "o"}">${closed ? "مغلقة" : "مفتوحة"}</span></small>`;
     ac.innerHTML = `<button class="btn small" id="spTg">${closed ? "إعادة فتح" : "إغلاق التذكرة"}</button>${ADMIN ? `<button class="btn small danger" id="spDel">حذف</button>` : ""}`;
     document.getElementById("spTg").onclick = () => db.ref("supportTickets/" + cur.uid + "/" + cur.tid).update({ status: closed ? "open" : "closed", updatedAt: TS }).catch(() => {});
     if (ADMIN) document.getElementById("spDel").onclick = async () => {
