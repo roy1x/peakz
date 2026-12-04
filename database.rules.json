@@ -174,7 +174,7 @@
       "$uid": {
         ".read": "auth.uid === $uid || auth.token.admin === true",
         "$tid": {
-          ".write": "auth.token.admin === true || (auth.uid === $uid && root.child('bans').child(auth.uid).child('active').val() !== true)",
+          ".write": "auth.token.admin === true || (auth.uid === $uid)",
           ".validate": "newData.hasChildren(['name','subject','status','createdAt','updatedAt']) && (newData.child('name').val() === auth.token.kickName || auth.token.admin === true)",
           "subject": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
@@ -195,7 +195,7 @@
       "$tid": {
         ".read": "auth.token.admin === true || root.child('supportTickets').child(auth.uid).child($tid).exists()",
         "$mid": {
-          ".write": "auth.token.admin === true || (!data.exists() && root.child('supportTickets').child(auth.uid).child($tid).exists() && newData.child('by').val() === 'user' && newData.child('uid').val() === auth.uid && root.child('bans').child(auth.uid).child('active').val() !== true)",
+          ".write": "auth.token.admin === true || (!data.exists() && root.child('supportTickets').child(auth.uid).child($tid).exists() && newData.child('by').val() === 'user' && newData.child('uid').val() === auth.uid)",
           ".validate": "newData.hasChildren(['by','uid','at']) && (newData.child('by').val() === 'user' || newData.child('by').val() === 'admin') && newData.child('at').val() <= now && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 2000)) && (newData.child('text').exists() || newData.child('img').val() === true)"
         }
       }
