@@ -809,7 +809,7 @@ html[dir="rtl"] .sp-send svg{transform:scaleX(-1)}
 .spw-panel[hidden]{display:none}
 @keyframes spwin{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .spw-v{flex:1;display:flex;flex-direction:column;min-height:0}
-.spw-hero{position:relative;padding:26px 22px 54px;background:linear-gradient(180deg,#2554d6,#10224f);display:flex;flex-direction:column;gap:2px}
+.spw-hero{position:relative;padding:44px 22px 54px;background:linear-gradient(180deg,#2554d6,#10224f);display:flex;flex-direction:column;gap:2px}
 .spw-hero small{font-size:20px;opacity:.85}.spw-hero b{font-size:25px;line-height:1.3}
 .spw-x{position:absolute;top:10px;inset-inline-start:12px;width:32px;height:32px;font-size:24px;line-height:1;color:#fff;opacity:.85;border-radius:50%}.spw-x:hover{background:rgba(255,255,255,.12)}
 .spw-body{position:relative;flex:1;overflow-y:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:10px;margin-top:-34px}
