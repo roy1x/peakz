@@ -92,7 +92,7 @@
     // سجلات بلا اسم (مثلاً انعمل لها بادج يدوي): منجيب الاسم من users
     await Promise.all(a.filter((r) => !r.name).map((r) => App.db.ref("users/" + r.uid + "/name").once("value").then((x) => { r.name = x.val() || ""; }).catch(() => {})));
     a.forEach((r) => { if (!r.name) r.name = r.uid; });
-    return a.sort((x, y) => y.xp - x.xp);
+    return a.filter((r) => String(r.name).toLowerCase() !== "peakzbot").sort((x, y) => y.xp - x.xp);
   }
   window.Lv = { MAX, xpFor, levelOf, progress, DEFS, badges, html, loadStats, loadLevel, top };
 })();

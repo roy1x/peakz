@@ -84,6 +84,7 @@
       const t = open ? `⏱ ${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}` : "انتهى الوقت";
       return `<div class="aitem"><div class="info"><b>${esc(g.title)}</b><small>${esc(g.prize || "")} · كلمة: ${esc(g.keyword)} · ${t} · ${n} مشارك · ${g.winnersCount} فائز</small></div>
         ${open ? `<button class="btn ghost small" data-add="${id}">+5 دقائق</button><button class="btn ghost small" data-end="${id}">إنهاء الدخول الآن</button>` : ""}
+        <button class="btn ghost small" data-ppl="${id}">👥 المشاركين (${n})</button>
         <button class="btn ghost small" data-man="${id}">➕ مشارك</button>
         <button class="btn primary small" data-draw="${id}" ${open ? "disabled title='أنهِ الدخول أولاً'" : ""}>🎲 سحب</button>
         <button class="btn danger small" data-del="${id}">حذف</button></div>`;
@@ -96,6 +97,7 @@
 
     root.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => db.ref("giveaways/" + b.dataset.add + "/endsAt").set(all[b.dataset.add].endsAt + 300000)));
     root.querySelectorAll("[data-end]").forEach((b) => (b.onclick = () => db.ref("giveaways/" + b.dataset.end + "/endsAt").set(App.now())));
+    root.querySelectorAll("[data-ppl]").forEach((b) => (b.onclick = () => openPeople(b.dataset.ppl)));
     root.querySelectorAll("[data-man]").forEach((b) => (b.onclick = () => App.addManualEntry(b.dataset.man).catch(() => App.toast("فشل — تأكد من الصلاحيات"))));
     root.querySelectorAll("[data-draw]").forEach((b) => (b.onclick = () => openDraw(b.dataset.draw)));
     root.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
@@ -106,6 +108,28 @@
         App.toast("تم الحذف");
       } catch (e) { console.error(e); App.toast("فشل الحذف — حدّث قواعد Firebase (الخطوة المشروحة)"); }
     }));
+  }
+
+  // ---------------- قائمة المشاركين + استبعاد ----------------
+  function openPeople(gid) {
+    const g = all[gid]; if (!g) return;
+    const o = document.createElement("div"); o.className = "ppl-ov";
+    o.innerHTML = `<div class="ppl"><div class="ppl-h"><b>👥 مشاركين: ${esc(g.title)}</b><button class="btn ghost small" id="pplX">إغلاق</button></div>
+      <input class="ppl-q" id="pplQ" placeholder="ابحث بالاسم" autocomplete="off"><div class="ppl-l" id="pplL"></div><small class="ppl-n">استبعاد مشارك (حساب ثانوي مثلاً) بيشيله من السحب نهائياً. السحب بيضل عشوائي بين الباقين.</small></div>`;
+    document.body.appendChild(o);
+    const render = () => {
+      const q = $("pplQ").value.trim().toLowerCase();
+      const L = Object.entries(entries[gid] || {}).map(([uid, e]) => ({ uid, ...e })).sort((a, b) => (a.at || 0) - (b.at || 0)).filter((e) => !q || String(e.name || "").toLowerCase().includes(q));
+      $("pplL").innerHTML = L.length ? L.map((e, i) => `<div class="ppl-r"><span class="ppl-i">${i + 1}</span><span class="ppl-nm">${esc(e.name || e.uid)}${e.source === "manual" ? " <em>يدوي</em>" : ""}</span><small>${e.at ? new Date(e.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ""}</small><button class="btn danger small" data-u="${esc(e.uid)}">استبعاد</button></div>`).join("") : `<div class="msg">ما في مشاركين</div>`;
+      $("pplL").querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => {
+        if (!confirm("استبعاد هالمشارك من المسابقة؟")) return;
+        db.ref("entries/" + gid + "/" + b.dataset.u).remove().then(() => App.toast("تم الاستبعاد")).catch(() => App.toast("فشل الاستبعاد"));
+      }));
+    };
+    $("pplQ").oninput = render; $("pplX").onclick = () => { off(); o.remove(); };
+    o.onclick = (e) => { if (e.target === o) { off(); o.remove(); } };
+    const iv = setInterval(() => { if (!document.body.contains(o)) off(); else render(); }, 1500); const off = () => clearInterval(iv);
+    render();
   }
 
   // ---------------- السحب ----------------
