@@ -69,3 +69,54 @@ h1{font-size:26.8px;font-weight:700}
 .pdm div:first-child{border-color:rgba(159,192,255,.55);background:rgba(159,192,255,.08)}
 .now{border-radius:8px;border:1px solid rgba(159,192,255,.55);background:rgba(159,192,255,.08)}
 .none b{font-size:24.2px;font-weight:600;color:#eceef3}
+
+/* ===== أحجام مناسبة لشاشة البث (مستطيلات عريضة وقصيرة مثل البث الاحترافي) ===== */
+#fit{width:var(--W,440px);height:var(--H,320px)}
+.card{width:var(--W,440px);height:var(--H,320px)}
+/* مسابقة + سلوت كول: 360×230 */
+body.cp{--W:360px;--H:230px}
+body.cp .card{padding:10px 12px;gap:7px}
+body.cp .top{padding-bottom:7px;gap:7px}
+body.cp .top img{width:20px;height:20px}
+body.cp .tag{font-size:14.5px}
+body.cp h1{font-size:23px}
+body.cp .prize{font-size:15.5px}
+body.cp .stats{gap:6px}
+body.cp .st{padding:5px 3px}
+body.cp .st b{font-size:22px}
+body.cp .st small{font-size:12.5px}
+body.cp .kw{font-size:14px}
+body.cp .kw span{padding:1px 11px}
+body.cp .pager{margin-top:-2px}
+body.cp .row{font-size:15.5px;min-height:23px;padding:3px 9px;grid-template-columns:18px 1fr auto}
+body.cp .row .n{font-size:13px}
+body.cp .row .bt{font-size:13.5px}
+body.cp .now{padding:4px 10px;gap:0}
+body.cp .now small{font-size:11.5px}
+body.cp .now b{font-size:16.5px}
+body.cp .now em{font-size:12.5px}
+body.cp .none .ic{font-size:34px}
+body.cp .none b{font-size:20px}
+body.cp .none small{font-size:14px}
+/* بونص هانت: 680×230 (عمود معلومات + قائمة مثل الشكل الاحترافي) */
+body.bn{--W:680px;--H:230px}
+body.bn .card{flex-direction:row;padding:10px 12px;gap:12px}
+body.bn .bl{width:228px;flex:none;display:flex;flex-direction:column;gap:7px;min-width:0}
+body.bn .br{flex:1;min-width:0;display:flex;flex-direction:column}
+body.bn .top{padding-bottom:7px;gap:7px}
+body.bn .top img{width:20px;height:20px}
+body.bn .tag{font-size:14px}
+body.bn h1{font-size:21px}
+body.bn .stats{grid-template-columns:1fr;gap:5px}
+body.bn .st{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;gap:8px}
+body.bn .st small{order:1;font-size:13px}
+body.bn .st b{order:2;font-size:19px}
+body.bn .glance{font-size:13.5px;margin-top:auto;padding:0 2px;gap:8px}
+body.bn .gsb{white-space:nowrap}
+body.bn .lst{flex:1;border-radius:8px}
+body.bn .row{font-size:16px;min-height:24px;padding:3px 10px;grid-template-columns:22px 1fr auto auto}
+body.bn .row .n{font-size:13px}
+body.bn .row .bt{font-size:14px}
+body.bn .row .x{min-width:78px;font-size:15.5px}
+body.bn .nchip{font-size:12.5px}
+body.bn .none{margin:auto}
