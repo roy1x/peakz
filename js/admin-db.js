@@ -108,7 +108,7 @@
         const p = profiles[uid] || {}, d = p.discord || {}, b = blocked[uid] || {}, ban = bans[uid] || {};
         const links = Object.entries(b.reasons || {}).flatMap(([kind, arr]) => (arr || []).map((o) => `<span class="chip">${esc(nm(o))} <small>${esc(REASON[kind] || kind)}</small></span>`));
         if (ban.via) links.push(`<span class="chip">${esc(nm(ban.via))} <small>سبب الحظر التلقائي</small></span>`);
-        return `<tr${k === 0 ? ' class="gstart"' : ""}><td>${k === 0 ? i + 1 : ""}</td><td><b>${esc(nm(uid))}</b></td><td>${statusTag(uid)}</td><td>${esc(d.name) || "—"}</td><td dir="ltr">${esc(p.stake) || "—"}</td>
+        return `<tr${k === 0 ? ' class="gstart"' : ""}><td>${k === 0 ? i + 1 : ""}</td><td><b>${esc(nm(uid))}</b>${b.ip ? `<br><small dir="ltr" style="color:#9aa8c7;user-select:all">${esc(b.ip)}</small>` : ""}</td><td>${statusTag(uid)}</td><td>${esc(d.name) || "—"}</td><td dir="ltr">${esc(p.stake) || "—"}</td>
           <td>${links.join(" ") || "—"}</td>
           <td><div class="row" style="gap:6px;flex-wrap:nowrap">${isBanned(uid) ? `<button class="btn ghost small" data-unban="${esc(uid)}">فك الحظر</button>` : `<button class="btn danger small" data-ban="${esc(uid)}">حظر</button>`}
             ${blocked[uid] || vpn[uid] ? `<button class="btn primary small" data-clr="${esc(uid)}">اعتماد ✓</button>` : ""}</div></td></tr>`;
