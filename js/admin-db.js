@@ -322,8 +322,31 @@
     $("ueStake").value = p.stake || ""; $("ueWallet").value = p.wallet || "";
     $("ueDiscord").textContent = d ? "ديسكورد مربوط: " + d.name + " (" + d.id + ")" : "ما في ديسكورد مربوط";
     $("ueUnlink").style.display = d ? "" : "none";
+    paintVer(uid);
     $("uEdit").classList.add("show");
   }
+  const VT = { ok: "موثّق", norole: "بدون رول", nomember: "مو بالسيرفر", banned: "محظور", vpn: "VPN", alt: "حساب مكرر", manual: "موثّق يدوياً" };
+  function paintVer(uid) {
+    const v = verifiedMap[uid] || {};
+    $("ueVer").textContent = "حالة التوثيق: " + (v.manual === true && v.ok ? VT.manual : v.ok ? VT.ok : v.status ? (VT[v.status] || v.status) : "غير موثّق / غير مربوط");
+    $("ueManual").style.display = v.manual === true && v.ok ? "none" : "";
+  }
+  db.ref("verified").on("value", () => { if (editUid && $("uEdit").classList.contains("show")) paintVer(editUid); });
+  $("ueManual").onclick = async () => {
+    const uid = editUid; if (!uid) return;
+    if (!confirm("توثيق هذا المستخدم يدوياً (بدون ديسكورد)؟ ما رح ينلغي تلقائياً لحد ما تعمل إعادة تعيين.")) return;
+    try { await db.ref("verified/" + uid).set({ ok: true, status: "manual", manual: true, at: SV.TIMESTAMP }); App.toast("تم التوثيق ✓"); }
+    catch (e) { console.error(e); App.toast("فشل التوثيق"); }
+  };
+  $("ueReset").onclick = async () => {
+    const uid = editUid; if (!uid) return;
+    if (!confirm("إعادة تعيين حالة التوثيق؟ رح ينفحص من جديد حسب الديسكورد.")) return;
+    try {
+      await db.ref("verified/" + uid).remove();
+      let r = null; try { r = await adminApi("/discord/check?uid=" + encodeURIComponent(uid)); } catch (e) {}
+      App.toast("تمت إعادة التعيين ✓" + (r && r.status ? " — " + (VT[r.status] || r.status) : ""));
+    } catch (e) { console.error(e); App.toast("فشلت إعادة التعيين"); }
+  };
   $("ueClose").onclick = () => $("uEdit").classList.remove("show");
   $("ueSave").onclick = async () => {
     const uid = editUid, old = profiles[uid] || {};
