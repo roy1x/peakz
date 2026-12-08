@@ -150,6 +150,10 @@
       ".read": true,
       ".write": "auth.token.admin === true"
     },
+    "ptsPrizes": {
+      ".read": true,
+      ".write": "auth.token.admin === true"
+    },
     "ptsHistory": {
       ".read": true,
       ".write": "auth.token.admin === true"
