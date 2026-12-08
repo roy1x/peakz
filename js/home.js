@@ -19,7 +19,7 @@
   // أول نزلة من الهيرو بس: بتنزل لحالها للقسم الثاني، وبعدها السكرول يدوي طبيعي
   (function () {
     let used = false, lock = false, ty = 0;
-    const s2 = $("s2"); if (!s2) return;
+    const s2 = $("sp"); if (!s2) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const go = () => { used = true; lock = true; s2.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); setTimeout(() => { lock = false; }, 1000); };
     const atTop = () => scrollY < 40;
