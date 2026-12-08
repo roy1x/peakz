@@ -141,6 +141,23 @@
         ".write": "auth.token.admin === true"
       }
     },
+    "pts": {
+      ".read": true,
+      ".write": "auth.token.admin === true",
+      ".indexOn": ["p"]
+    },
+    "ptsMeta": {
+      ".read": true,
+      ".write": "auth.token.admin === true"
+    },
+    "ptsHistory": {
+      ".read": true,
+      ".write": "auth.token.admin === true"
+    },
+    "ptsLog": {
+      ".read": "auth.token.admin === true",
+      ".write": "auth.token.admin === true"
+    },
     "levels": {
       ".read": true,
       ".write": "auth.token.admin === true",

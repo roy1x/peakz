@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ليدر بورد</title>
+<title>ليدر بورد المتفاعلين</title>
 <style>html.i18n-wait body{visibility:hidden}</style>
 <script>try{if(localStorage.getItem("lang")==="en"&&!/overlay/.test(location.pathname)){var h=document.documentElement;h.classList.add("i18n-wait");h.lang="en";h.dir="ltr";setTimeout(function(){h.classList.remove("i18n-wait")},2500)}}catch(e){}</script>
 <script src="js/loader.js"></script>
@@ -28,8 +28,8 @@
   <div class="top-end"><div class="row" id="userbox"></div></div>
 </div></header>
 <main class="page">
-  <section class="hero"><div><h1><span>ليدر بورد</span></h1></div></section>
-  <div class="panel soon"><b>قريباً</b></div>
+  <section class="hero"><div><h1><span>ليدر بورد المتفاعلين</span></h1></div></section>
+  <div id="lb"><div class="empty">جاري التحميل...</div></div>
 </main>
 <script src="js/i18n.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -37,6 +37,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="js/config.js"></script>
 <script src="js/common.js"></script>
-<script>App.shell("leaderboard");</script>
+<script src="js/points.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   App.shell("giveaways");
   const TS = firebase.database.ServerValue.TIMESTAMP;
   const MAXTXT = 2000, IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-  const TABS = `<h1 class="plain">لوحة التحكم</h1><div class="atabs"><a href="admin.html">🎟️ المسابقات</a><a href="admin-bonus.html">🎯 البونص هانت</a><a href="admin-tournaments.html">⚔️ البطولات</a><a href="admin-slots.html">🎰 السلوت كول</a><a href="admin-profiles.html">👤 البروفايلات</a><a href="admin-stats.html">📊 الإحصائيات</a><a href="admin-support.html" class="on">💬 الدعم</a><a href="admin-database.html">🗄️ قاعدة البيانات</a></div>`;
+  const TABS = `<h1 class="plain">لوحة التحكم</h1><div class="atabs"><a href="admin.html">🎟️ المسابقات</a><a href="admin-bonus.html">🎯 البونص هانت</a><a href="admin-tournaments.html">⚔️ البطولات</a><a href="admin-slots.html">🎰 السلوت كول</a><a href="admin-profiles.html">👤 البروفايلات</a><a href="admin-stats.html">📊 الإحصائيات</a><a href="admin-points.html">🏆 النقاط</a><a href="admin-support.html" class="on">💬 الدعم</a><a href="admin-database.html">🗄️ قاعدة البيانات</a></div>`;
 
   let banned = {}, me = null, all = [], cur = null, msgsRef = null, filter = "all", query = "", composing = false, pending = null, lastSend = 0;
   const imgCache = {};
