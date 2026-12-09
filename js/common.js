@@ -193,7 +193,7 @@
     tournaments: ["tournaments.html", "bracket", "البطولات", "tournaments", "تحدّي لاعبين بشجرة مباشرة"],
     leaderboard: ["leaderboard.html", "trophy", "ليدر بورد", "leaderboard"],
     stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
-    crowncases: ["crowncases.html", "gift", "العروض", "crowncases"],
+    offers: ["offers.html", "gift", "العروض", "offers"],
   };
   const EVENTS = ["giveaways", "bonus", "tournaments"];
 
@@ -256,7 +256,7 @@
       nav.innerHTML = link("home") +
         `<div class="dd ${evOn ? "active" : ""}"><button type="button" class="ddb" id="ddBtn" aria-haspopup="true" aria-expanded="false">الفعاليات ${NI.chev}</button>
           <div class="ddp" id="ddPanel" hidden>${EVENTS.map((k) => { const [href, ic, label, , sub] = PAGES[k]; return `<a href="${href}" class="ddi ${k === active ? "active" : ""}"><span class="ddic">${NI[ic]}</span><span><b>${label}</b></span></a>`; }).join("")}</div></div>` +
-        link("leaderboard") + link("stats") + link("crowncases");
+        link("leaderboard") + link("stats") + link("offers");
       const btn = document.getElementById("ddBtn"), pn = document.getElementById("ddPanel");
       btn.onclick = (e) => { e.stopPropagation(); const o = pn.hidden; pn.hidden = !o; btn.setAttribute("aria-expanded", String(o)); };
       document.addEventListener("click", (e) => { if (!pn.hidden && !e.target.closest(".dd")) { pn.hidden = true; btn.setAttribute("aria-expanded", "false"); } });

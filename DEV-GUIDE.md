@@ -12,7 +12,7 @@
 | **الدومين** | `peakz.live` على Spaceship، ومربوط بـGitHub Pages بملف `CNAME`. |
 
 ## 2) هيكل الملفات
-- `index.html` الرئيسية، `giveaways.html` المسابقات، `bonus.html` البونص هانت، `tournaments.html` البطولات، `leaderboard.html` ليدر بورد CrownCases، `stats.html` الإحصائيات والمستويات، `crowncases.html` العروض، `profile.html` و`user.html` البروفايل، `faq.html` و`legal.html`.
+- `index.html` الرئيسية، `giveaways.html` المسابقات، `bonus.html` البونص هانت، `tournaments.html` البطولات، `leaderboard.html` ليدر بورد CrownCases، `stats.html` الإحصائيات والمستويات، `offers.html` العروض، `profile.html` و`user.html` البروفايل، `faq.html` و`legal.html`.
 - `admin*.html` لوحة التحكم (للأدمن فقط).
 - `overlay*.html` صفحات تنعرض داخل **OBS** على البث. خلفيتها شفافة ولا تستعمل `common.js`. **لا تضيف عليها خلفية أو لودينج.**
 - `js/` لكل صفحة ملف JS باسمها. المشترك: `common.js` (الهيدر، تسجيل الدخول، الخلفية، الفوتر) و`i18n.js` (الترجمة) و`config.js` (إعدادات) و`loader.js` (شاشة اللودينج وإخفاء .html).

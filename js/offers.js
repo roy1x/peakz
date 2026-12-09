@@ -61,7 +61,7 @@
       <div class="dp-how">
         <h3>${L("طريقة التسجيل", "How to sign up")}</h3>${stepsHtml()}
       </div>
-      <div class="dp-cta"><a class="btn ghost" href="crowncases.html">${L("كل تفاصيل العروض", "All offer details")}</a></div>
+      <div class="dp-cta"><a class="btn ghost" href="offers.html">${L("كل تفاصيل العروض", "All offer details")}</a></div>
     </div>`;
   }
   const draw = () => hosts.forEach((h) => { h.innerHTML = (h.dataset.dope === "home" ? home() : full()).replace(/(\d[\d,.]*)\$/g, "$$$1").replace(/\$\d[\d,.]*/g, '<bdi dir="ltr">$&</bdi>'); });
