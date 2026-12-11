@@ -64,6 +64,18 @@
   };
   document.addEventListener("click", (e) => { const m = document.getElementById("umenu"); if (m && !m.hidden && !e.target.closest(".uwrap")) { m.hidden = true; const c = document.getElementById("uchip"); if (c) c.setAttribute("aria-expanded", "false"); } });
   App.onUser = (fn) => App.listeners.push(fn);
+  App.scrollToLinkedEvent = (() => {
+    let followedHash = "";
+    return () => {
+      const hash = location.hash;
+      if (!hash.startsWith("#event-") || hash === followedHash) return;
+      let id;
+      try { id = decodeURIComponent(hash.slice(1)); } catch (e) { return; }
+      if (!document.getElementById(id)) return;
+      followedHash = hash;
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+    };
+  })();
 
   // التوكن العائد من الـ Worker يجي بالـ hash: #token=...&avatar=...
   async function consumeToken() {
@@ -179,6 +191,7 @@
     trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
     globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
     chev: svg('<path d="m6 9 6 6 6-6"/>'),
+    more: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
     chat: svg('<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.4A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/>'),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     grid: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
@@ -264,8 +277,32 @@
     // شريط سفلي بالجوال
     if (!document.getElementById("mbar")) {
       const m = document.createElement("nav"); m.id = "mbar"; m.className = "mbar";
-      m.innerHTML = ["home", "giveaways", "bonus", "tournaments", "leaderboard"].map((k) => { const [href, ic, label] = PAGES[k]; return `<a href="${href}" class="${k === active ? "active" : ""}">${NI[ic]}<span>${k === "bonus" ? "هانت" : label}</span></a>`; }).join("");
+      const mobileLink = (key) => {
+        const [href, icon, label] = PAGES[key];
+        const current = key === active ? ' class="active" aria-current="page"' : "";
+        return `<a href="${href}"${current}>${NI[icon]}<span>${key === "bonus" ? "هانت" : label}</span></a>`;
+      };
+      const extraPages = ["offers", "stats"];
+      m.innerHTML = ["home", "giveaways", "bonus", "tournaments", "leaderboard"].map(mobileLink).join("") +
+        `<div class="mbar-more"><button type="button"${extraPages.includes(active) ? ' class="active"' : ""} aria-expanded="false" aria-controls="mbarMore">${NI.more}<span>المزيد</span></button>` +
+        `<div id="mbarMore" class="mbar-panel" hidden>${extraPages.map(mobileLink).join("")}</div></div>`;
       document.body.appendChild(m);
+      const button = m.querySelector("button");
+      const panel = m.querySelector("#mbarMore");
+      const setOpen = (open) => {
+        panel.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
+      };
+      button.onclick = () => setOpen(panel.hidden);
+      document.addEventListener("click", (event) => {
+        if (!panel.hidden && !event.target.closest(".mbar-more")) setOpen(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || panel.hidden) return;
+        const focusInside = panel.contains(document.activeElement);
+        setOpen(false);
+        if (focusInside) button.focus();
+      });
     }
     const b = document.querySelector(".brand");
     if (b) b.innerHTML = `<img class="mark" src="img/logo.png" alt=""><span>${esc(C.siteName)}</span>`;

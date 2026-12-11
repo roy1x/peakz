@@ -60,7 +60,7 @@
       <div class="pod"><span class="pm">🥈</span><b>${esc(t.final.runnerUp.name)}</b><small>الوصيف${t.prizes && t.prizes[1] ? " · " + esc(t.prizes[1]) : ""}</small></div>
       ${t.final.third ? `<div class="pod"><span class="pm">🥉</span><b>${esc(t.final.third.name)}</b><small>المركز 3 · ${num(t.final.third.score)}x${t.prizes && t.prizes[2] ? " · " + esc(t.prizes[2]) : ""}</small></div>` : ""}</div>` : "";
     const how = t.cmp === "pay" ? "الفوز لصاحب أعلى ربح بالبونص" : "الفوز لصاحب أعلى x (الربح ÷ الرهان)";
-    return `<section class="panel hunt"><div class="hh"><h3>${esc(t.title)} <span class="badge ${ST[t.status][1]}">${ST[t.status][0]}</span></h3><span class="hint">${t.max} لاعب</span></div>
+    return `<section class="panel hunt" id="event-${esc(tid)}"><div class="hh"><h3>${esc(t.title)} <span class="badge ${ST[t.status][1]}">${ST[t.status][0]}</span></h3><span class="hint">${t.max} لاعب</span></div>
       ${prizes ? `<div class="hint" style="margin-bottom:8px">الجوائز: ${prizes}</div>` : ""}<div class="hint" style="margin-bottom:8px">${how}</div>${t.note ? `<div class="msg" style="margin-bottom:10px">${esc(t.note)}</div>` : ""}
       ${t.status === "reg" ? regBox(tid, t) : ""}${res}${t.bracket ? bracket(t) : ""}</section>`;
   }
@@ -70,6 +70,7 @@
     root.innerHTML = ids.length ? ids.map((id) => card(id, ts[id])).join("") : `<div class="empty"><div>${tab === "past" ? "ما في بطولات سابقة." : "ما في بطولات حالياً."}</div></div>`;
     root.querySelectorAll("[data-login]").forEach((b) => (b.onclick = () => App.login("tournaments.html")));
     root.querySelectorAll("[data-join]").forEach((b) => (b.onclick = () => join(b.dataset.join)));
+    App.scrollToLinkedEvent();
   }
   async function join(tid) {
     try { await db.ref(`entries/${ts[tid].gid}/${App.user.uid}`).set({ name: App.user.name, source: "site", at: SV.TIMESTAMP }); App.toast("تم تسجيلك بالبطولة ⚔️"); }
