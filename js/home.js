@@ -1,6 +1,6 @@
 // الصفحة الرئيسية: حالة البث + روابط التواصل
 (function () {
-  const { db, C, esc } = App;
+  const { C } = App;
   App.shell("home");
   const $ = (id) => document.getElementById(id);
   const url = "https://kick.com/" + C.streamerSlug;
@@ -16,32 +16,6 @@
   }
   poll(); setInterval(poll, 60000);
 
-  // أول نزلة من الهيرو بس: بتنزل لحالها للقسم الثاني، وبعدها السكرول يدوي طبيعي
-  (function () {
-    let used = false, lock = false, ty = 0;
-    const s2 = $("sp"); if (!s2) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const go = () => { used = true; lock = true; s2.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); setTimeout(() => { lock = false; }, 1000); };
-    const atTop = () => scrollY < 40;
-    addEventListener("wheel", (e) => {
-      if (lock) { e.preventDefault(); return; }
-      if (used) return;
-      if (!atTop()) { used = true; return; }
-      if (e.deltaY > 0) { e.preventDefault(); go(); }
-    }, { passive: false });
-    addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
-    addEventListener("touchmove", (e) => {
-      if (lock) { e.preventDefault(); return; }
-      if (used) return;
-      if (!atTop()) { used = true; return; }
-      if (ty - e.touches[0].clientY > 24) { e.preventDefault(); go(); }
-    }, { passive: false });
-    addEventListener("keydown", (e) => {
-      if (used || !atTop()) return;
-      if (["ArrowDown", "PageDown", " ", "Spacebar"].includes(e.key) && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ""))) { e.preventDefault(); go(); }
-    });
-    addEventListener("scroll", () => { if (scrollY > 200) used = true; }, { passive: true });
-  })();
   // تنقّل الأقسام: نقاط جانبية + ظهور تدريجي
   (function () {
     document.documentElement.classList.add("home");

@@ -60,7 +60,7 @@
         ? `<div class="winners"><small>الفائزون</small><div class="chips">${winners.map((w) => `<span class="chip">${esc(w.name)}</span>`).join("")}</div></div>`
         : `<div class="hint">لا يوجد فائزون</div>`;
     }
-    return `<div class="ticket">
+    return `<div class="ticket" id="event-${esc(gid)}">
       <div class="t-stub">${badge}<div class="big">${esc(g.prize || "—")}</div><small>الجائزة</small></div>
       <div class="t-body"><h3>${esc(g.title)}</h3>
         <div class="meta"><span><b>${count}</b> مشارك</span><span><b>${g.winnersCount || 1}</b> فائز</span></div>
@@ -78,6 +78,7 @@
     el.innerHTML = `<div class="tickets">${list.map((id) => card(id, all[id])).join("")}</div>`;
     el.querySelectorAll("[data-login]").forEach((b) => (b.onclick = () => App.login("giveaways.html")));
     el.querySelectorAll("[data-enter]").forEach((b) => (b.onclick = () => enter(b.dataset.enter, b)));
+    App.scrollToLinkedEvent();
   }
 
   async function enter(gid, btn) {
