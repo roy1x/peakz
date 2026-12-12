@@ -54,7 +54,6 @@
   };
   let ref = null;
   App.onUser(onU);
-  if (App.ready) onU(App.user);
 
   function unread() { return me ? tickets.filter((t) => (me.admin ? t.unreadAdmin : t.unreadUser) === true).length : 0; }
   function updBadge() { const b = $("spwBadge"), n = unread(); b.hidden = !n; b.textContent = n > 9 ? "9+" : n; }

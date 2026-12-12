@@ -155,6 +155,71 @@
     el.innerHTML = rows.length ? rows.map((r) => `<tr><td dir="ltr" style="white-space:nowrap">${new Date(r.at || 0).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td><td>${esc(r.name || r.uid)}</td><td>${esc(ACT[r.act] || r.act)}</td><td dir="ltr">${esc(r.path || "")}</td></tr>`).join("") : '<tr><td colspan="4" class="msg">لا يوجد نتائج</td></tr>';
   }
 
+  function startAudit() {
+    const size = 5, order = db.ref("audit").orderByChild("at");
+    const newer = $("auditNewer"), older = $("auditOlder"), number = $("auditPage"), status = $("auditStatus");
+    const cursors = [null];
+    let latest = null, current = null, page = 0, loading = false;
+
+    function read(snapshot) {
+      const entries = [];
+      snapshot.forEach((child) => { entries.push({ key: child.key, row: child.val() }); });
+      entries.reverse();
+      const last = entries[size - 1];
+      const next = entries.length > size ? { at: last.row.at ?? null, key: last.key } : null;
+      return { rows: entries.slice(0, size).map((entry) => entry.row), next };
+    }
+
+    function render() {
+      if (current) renderAudit(current.rows);
+      number.textContent = String(page + 1);
+      newer.disabled = loading || page === 0;
+      older.disabled = loading || !current?.next;
+    }
+
+    async function go(target, cursor) {
+      if (loading) return;
+      if (target === 0) {
+        page = 0;
+        current = latest;
+        status.textContent = latest ? "" : "تعذّر تحميل سجل النشاط";
+        render();
+        return;
+      }
+      loading = true;
+      status.textContent = "جاري التحميل...";
+      render();
+      try {
+        const snapshot = await order.endBefore(cursor.at, cursor.key).limitToLast(size + 1).once("value");
+        current = read(snapshot);
+        page = target;
+        cursors[page] = cursor;
+        status.textContent = "";
+      } catch (error) {
+        status.textContent = "تعذّر تحميل سجل النشاط";
+      } finally {
+        loading = false;
+        render();
+      }
+    }
+
+    newer.onclick = () => go(page - 1, cursors[page - 1]);
+    older.onclick = () => go(page + 1, current.next);
+    order.limitToLast(size + 1).on("value", (snapshot) => {
+      latest = read(snapshot);
+      if (page === 0 && !loading) {
+        current = latest;
+        status.textContent = "";
+        render();
+      }
+    }, () => {
+      if (page === 0 && !current) {
+        $("auBody").textContent = "";
+        status.textContent = "تعذّر تحميل سجل النشاط";
+      }
+    });
+  }
+
   let started = false;
   function start() {
     if (started) return;
@@ -216,7 +281,13 @@
 
       <div class="panel"><h2>📜 سجل نشاط الأدمن</h2>
         <div class="utable-wrap"><table class="utable"><thead><tr><th>الوقت</th><th>الأدمن</th><th>العملية</th><th>المسار</th></tr></thead><tbody id="auBody"><tr><td colspan="4" class="msg">جاري التحميل...</td></tr></tbody></table></div>
-        <p class="hint" style="text-align:start;margin-top:10px">آخر 150 عملية. الكتابات المتكررة على نفس الشي خلال 30 ثانية بتنسجّل مرة وحدة.</p>
+        <div class="audit-pagination">
+          <button class="btn ghost small" type="button" id="auditNewer" disabled><span class="audit-arrow" aria-hidden="true">→</span> <span>الأحدث</span></button>
+          <span class="hint"><span>الصفحة</span> <bdi id="auditPage">1</bdi></span>
+          <button class="btn ghost small" type="button" id="auditOlder" disabled><span>الأقدم</span> <span class="audit-arrow" aria-hidden="true">←</span></button>
+        </div>
+        <p class="hint" id="auditStatus" role="status"></p>
+        <p class="hint" style="text-align:start;margin-top:10px">الكتابات المتكررة على نفس الشي خلال 30 ثانية بتنسجّل مرة وحدة.</p>
       </div>
 
       <div class="panel"><h2>👥 المستخدمين <small id="uCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>
@@ -238,7 +309,7 @@
     ["ip", "dev", "fp", "vpn"].forEach((k) => ($("gc_" + k).onchange = saveGuardCfg));
     $("crConnect").onclick = () => { location.href = C.workerUrl + "/connect?r=admin-database.html"; };
     db.ref("commands").on("value", (x) => { cmds = x.val() || {}; renderCmds(); });
-    db.ref("audit").orderByChild("at").limitToLast(150).on("value", (x) => { const a = []; x.forEach((c) => { a.push(c.val()); }); renderAudit(a.reverse()); }, () => renderAudit([]));
+    startAudit();
     db.ref("timers").on("value", (x) => { timers = x.val() || {}; renderTimers(); });
     db.ref("config/botLast").on("value", (x) => { botLast = x.val(); renderBot(); });
     db.ref("config/guard").on("value", (x) => { guardCfg = x.val() || {}; renderGuardCfg(); });
