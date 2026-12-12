@@ -6,7 +6,7 @@
   const fmt = (n) => Math.floor(n || 0).toLocaleString("en");
   const CROWN = '<svg class="ccl-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l1-11-5 4-5-8-5 8-5-4z"/></svg>';
   let rows = [], meta = null, prizes = {};
-  const link = (r) => (/^kick_\d+$/.test(r.uid) ? `<a href="user.html?id=${r.uid}">${esc(r.name)}</a>` : esc(r.name));
+  const link = (r) => (App.isPageActive("user") && /^kick_\d+$/.test(r.uid) ? `<a href="user.html?id=${r.uid}">${esc(r.name)}</a>` : esc(r.name));
   const tag = (r) => (r.sub ? `<span class="lbp-tag">${L("مشترك", "Subscriber")}</span>` : "");
   const prz = (i) => (prizes && prizes[i + 1] ? `<span class="ccl-prize">${esc(prizes[i + 1])}</span>` : "");
   function render() {
@@ -28,5 +28,6 @@
   db.ref("ptsMeta").on("value", (s) => { meta = s.val(); render(); });
   db.ref("ptsPrizes").on("value", (s) => { prizes = s.val() || {}; render(); });
   window.addEventListener("langchange", render);
+  App.onPageVisibility(render);
   setInterval(() => { if (meta && meta.endsAt) render(); }, 1000);
 })();

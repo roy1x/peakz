@@ -124,7 +124,17 @@
 <script src="js/common.js"></script>
 <script>
 App.shell("");
-(function(){ if (location.hash) setTimeout(function(){ var e=document.getElementById(location.hash.slice(1)+ (document.body.classList.contains("en")?"-en":"")); if(e) e.scrollIntoView(); },300); })();
+(function () {
+  let followed = false;
+  App.onPageVisibility(() => {
+    if (followed || !location.hash || !App.isPageActive("legal")) return;
+    const target = document.getElementById(location.hash.slice(1) + (I18N.lang === "en" ? "-en" : ""));
+    if (target) {
+      followed = true;
+      requestAnimationFrame(() => target.scrollIntoView());
+    }
+  });
+})();
 </script>
 </body>
 </html>

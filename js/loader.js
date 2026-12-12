@@ -1,3 +1,10 @@
+// نخفي المحتوى إلى أن يقرأ السكربت حالة الصفحة.
+if (!/\/(?:admin|overlay)(?:[.-]|\/|$)/.test(location.pathname)) {
+  const html = document.documentElement;
+  html.classList.add("page-status-loading");
+  setTimeout(() => html.classList.remove("page-status-loading"), 8000);
+}
+
 // تنظيف الرابط: يخفي .html من شريط العنوان (الصفحة تفتح بالطريقتين)
 (function () {
   try {

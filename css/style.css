@@ -926,3 +926,22 @@ html[dir="rtl"] .sp-send svg{transform:scaleX(-1)}
 .dp-home .dp-hero{width:100%;margin:0}.dp-home .dp-cta-big{margin:0}
 .dp-mini{display:grid;gap:12px;grid-template-rows:1fr 1fr}
 @media(max-width:640px){.dp-hg{grid-template-columns:1fr}.dp-mini{grid-template-rows:none}}
+
+/* إظهار الصفحات العامة من لوحة الإدارة */
+html.page-status-loading main{visibility:hidden}
+.site-page-content[hidden],.site-page-notice[hidden],.site-page-notice button[hidden],
+[data-page-link][hidden],[data-page-group][hidden],.hscroll[hidden],.hdots a[hidden]{display:none!important}
+.site-page-notice{min-height:55vh;display:grid;place-items:center;text-align:center}
+.site-page-notice .panel{width:min(100%,580px);padding:clamp(28px,6vw,60px) 18px}
+.site-page-notice h1{font-size:clamp(22px,4vw,34px);line-height:1.45}
+.site-page-notice button{margin-top:16px}
+.site-foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px}
+.page-controls-hint{margin:0 0 16px;text-align:start}
+.page-controls{padding:4px 18px}
+.page-control,.page-control-actions{display:flex;align-items:center;gap:10px}
+.page-control{justify-content:space-between;flex-wrap:wrap;padding:11px 0}
+.page-control+.page-control{border-top:1px solid var(--line)}
+.page-control label{font-weight:600}
+.page-control select{width:auto;min-width:110px;min-height:40px;padding-inline:8px}
+.page-control-actions{margin-inline-start:auto}
+#page-controls-status{margin-top:10px;min-height:1.5em;text-align:start}

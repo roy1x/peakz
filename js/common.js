@@ -71,7 +71,8 @@
       if (!hash.startsWith("#event-") || hash === followedHash) return;
       let id;
       try { id = decodeURIComponent(hash.slice(1)); } catch (e) { return; }
-      if (!document.getElementById(id)) return;
+      const target = document.getElementById(id);
+      if (!target || target.closest("[hidden]")) return;
       followedHash = hash;
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
     };
@@ -207,8 +208,93 @@
     leaderboard: ["leaderboard.html", "trophy", "ليدر بورد", "leaderboard"],
     stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
     offers: ["offers.html", "gift", "العروض", "offers"],
+    profile: ["profile.html", "gear", "ملفي الشخصي"],
+    user: ["user.html", "user", "البروفايل العام"],
+    faq: ["faq.html", "chat", "الأسئلة الشائعة"],
+    legal: ["legal.html", "user", "الخصوصية والشروط"],
   };
   const EVENTS = ["giveaways", "bonus", "tournaments"];
+  const pageModes = { active: "مفعّلة", soon: "قريبًا", stopped: "موقوفة" };
+  const visibilityRef = db.ref("config/pageVisibility");
+  let pageVisibility = null, visibilityUnavailable = false;
+
+  App.pages = PAGES;
+  App.pageModes = pageModes;
+  App.pageMode = (key) => pageVisibility?.[key] || "active";
+  App.isPageActive = (key) => pageVisibility !== null && App.pageMode(key) === "active";
+  App.onPageVisibility = (listener) => {
+    const notify = () => listener(pageVisibility !== null, visibilityUnavailable);
+    window.addEventListener("pagevisibilitychange", notify);
+    notify();
+    return () => window.removeEventListener("pagevisibilitychange", notify);
+  };
+  App.setPageMode = (key, mode) => {
+    if (!App.user?.admin || !Object.hasOwn(PAGES, key) || !Object.hasOwn(pageModes, mode)) {
+      return Promise.reject(new Error("Invalid page settings"));
+    }
+    return visibilityRef.child(key).set(mode);
+  };
+
+  App.syncPageLinks = (root = document) => {
+    root.querySelectorAll("[data-page-link]").forEach((element) => {
+      element.hidden = !App.isPageActive(element.dataset.pageLink);
+    });
+    root.querySelectorAll("[data-page-group]").forEach((element) => {
+      element.hidden = !element.dataset.pageGroup.split(" ").some(App.isPageActive);
+    });
+    root.querySelectorAll(".brand").forEach((brand) => {
+      if (App.isPageActive("home")) brand.href = PAGES.home[0];
+      else brand.removeAttribute("href");
+    });
+  };
+
+  function initPageVisibility() {
+    const pathname = location.pathname.replace(/\/+$/, "").split("/").pop() || "index";
+    const key = Object.keys(PAGES).find((id) => PAGES[id][0] === pathname.replace(/\.html$/, "") + ".html");
+    const main = key ? document.querySelector("main") : null;
+    let notice, retry, heading;
+    if (main) {
+      main.classList.add("site-page-content");
+      main.hidden = true;
+      notice = document.createElement("section");
+      notice.className = "page site-page-notice";
+      notice.setAttribute("role", "status");
+      notice.hidden = true;
+      notice.innerHTML = `<div class="panel"><h1></h1><button class="btn ghost" type="button" hidden>إعادة المحاولة</button></div>`;
+      main.before(notice);
+      heading = notice.querySelector("h1");
+      retry = notice.querySelector("button");
+      retry.onclick = () => location.reload();
+    }
+    document.documentElement.classList.remove("page-status-loading");
+
+    const showNotice = (text, failed = false) => {
+      if (!notice) return;
+      const wasHidden = main.hidden;
+      notice.hidden = !text;
+      main.hidden = Boolean(text);
+      if (text) heading.textContent = text;
+      retry.hidden = !failed;
+      if (wasHidden && !text) App.scrollToLinkedEvent();
+    };
+    const unavailable = () => {
+      if (pageVisibility !== null || visibilityUnavailable) return;
+      visibilityUnavailable = true;
+      showNotice("تعذّر تحميل حالة الصفحة", true);
+      window.dispatchEvent(new Event("pagevisibilitychange"));
+    };
+    const timeout = setTimeout(unavailable, 6500);
+    visibilityRef.on("value", (snapshot) => {
+      clearTimeout(timeout);
+      const saved = snapshot.val() || {};
+      pageVisibility = Object.fromEntries(Object.keys(PAGES).map((id) => [id, Object.hasOwn(pageModes, saved[id]) ? saved[id] : "active"]));
+      visibilityUnavailable = false;
+      const mode = App.pageMode(key);
+      showNotice(mode === "soon" ? pageModes.soon : mode === "stopped" ? "هذه الصفحة تم إيقافها بواسطة الإدارة" : "");
+      App.syncPageLinks();
+      window.dispatchEvent(new Event("pagevisibilitychange"));
+    }, unavailable);
+  }
 
   // ===== حركات الواجهة: إمالة المربعات + دخول تدريجي للكروت =====
   (function () {
@@ -259,16 +345,16 @@
     }
     if (!document.getElementById("siteFoot")) {
       const f = document.createElement("footer"); f.id = "siteFoot"; f.className = "site-foot";
-      f.innerHTML = `© ${new Date().getFullYear()} <b>peakz.live</b> — جميع الحقوق محفوظة<div style="margin-top:6px"><a href="faq.html">الأسئلة الشائعة</a>·<a href="legal.html#privacy">سياسة الخصوصية</a>·<a href="legal.html#terms">شروط الاستخدام</a></div>`;
+      f.innerHTML = `© ${new Date().getFullYear()} <b>peakz.live</b> — جميع الحقوق محفوظة<div class="site-foot-links"><a href="faq.html" data-page-link="faq">الأسئلة الشائعة</a><a href="legal.html#privacy" data-page-link="legal">سياسة الخصوصية</a><a href="legal.html#terms" data-page-link="legal">شروط الاستخدام</a></div>`;
       document.body.appendChild(f);
     }
-    const link = (k, cls) => { const [href, ic, label] = PAGES[k]; return `<a href="${href}" class="${cls || ""} ${k === active ? "active" : ""}">${label}</a>`; };
+    const link = (k) => { const [href, , label] = PAGES[k]; return `<a href="${href}" data-page-link="${k}" class="${k === active ? "active" : ""}">${label}</a>`; };
     const nav = document.getElementById("nav");
     if (nav) {
       const evOn = EVENTS.includes(active);
       nav.innerHTML = link("home") +
-        `<div class="dd ${evOn ? "active" : ""}"><button type="button" class="ddb" id="ddBtn" aria-haspopup="true" aria-expanded="false">الفعاليات ${NI.chev}</button>
-          <div class="ddp" id="ddPanel" hidden>${EVENTS.map((k) => { const [href, ic, label, , sub] = PAGES[k]; return `<a href="${href}" class="ddi ${k === active ? "active" : ""}"><span class="ddic">${NI[ic]}</span><span><b>${label}</b></span></a>`; }).join("")}</div></div>` +
+        `<div class="dd ${evOn ? "active" : ""}" data-page-group="${EVENTS.join(" ")}"><button type="button" class="ddb" id="ddBtn" aria-haspopup="true" aria-expanded="false">الفعاليات ${NI.chev}</button>
+          <div class="ddp" id="ddPanel" hidden>${EVENTS.map((k) => { const [href, ic, label] = PAGES[k]; return `<a href="${href}" data-page-link="${k}" class="ddi ${k === active ? "active" : ""}"><span class="ddic">${NI[ic]}</span><span><b>${label}</b></span></a>`; }).join("")}</div></div>` +
         link("leaderboard") + link("stats") + link("offers");
       const btn = document.getElementById("ddBtn"), pn = document.getElementById("ddPanel");
       btn.onclick = (e) => { e.stopPropagation(); const o = pn.hidden; pn.hidden = !o; btn.setAttribute("aria-expanded", String(o)); };
@@ -277,14 +363,16 @@
     // شريط سفلي بالجوال
     if (!document.getElementById("mbar")) {
       const m = document.createElement("nav"); m.id = "mbar"; m.className = "mbar";
+      const mobilePages = ["home", "giveaways", "bonus", "tournaments", "leaderboard"];
       const mobileLink = (key) => {
         const [href, icon, label] = PAGES[key];
         const current = key === active ? ' class="active" aria-current="page"' : "";
-        return `<a href="${href}"${current}>${NI[icon]}<span>${key === "bonus" ? "هانت" : label}</span></a>`;
+        return `<a href="${href}" data-page-link="${key}"${current}>${NI[icon]}<span>${key === "bonus" ? "هانت" : label}</span></a>`;
       };
       const extraPages = ["offers", "stats"];
-      m.innerHTML = ["home", "giveaways", "bonus", "tournaments", "leaderboard"].map(mobileLink).join("") +
-        `<div class="mbar-more"><button type="button"${extraPages.includes(active) ? ' class="active"' : ""} aria-expanded="false" aria-controls="mbarMore">${NI.more}<span>المزيد</span></button>` +
+      m.dataset.pageGroup = [...mobilePages, ...extraPages].join(" ");
+      m.innerHTML = mobilePages.map(mobileLink).join("") +
+        `<div class="mbar-more" data-page-group="${extraPages.join(" ")}"><button type="button"${extraPages.includes(active) ? ' class="active"' : ""} aria-expanded="false" aria-controls="mbarMore">${NI.more}<span>المزيد</span></button>` +
         `<div id="mbarMore" class="mbar-panel" hidden>${extraPages.map(mobileLink).join("")}</div></div>`;
       document.body.appendChild(m);
       const button = m.querySelector("button");
@@ -316,6 +404,7 @@
       te.insertBefore(lb, te.firstChild);
     }
     renderUserBox();
+    App.syncPageLinks();
     if (!/overlay|admin-support/.test(location.pathname) && !window.__spwLoad) { window.__spwLoad = 1; const sc = document.createElement("script"); sc.src = "js/support-widget.js"; document.body.appendChild(sc); }
   };
 
@@ -339,10 +428,10 @@
     box.innerHTML = `<div class="uwrap">
         <button type="button" class="userchip ${verLabel(u) === "غير موثّق" ? "unv" : ""}" id="uchip" aria-haspopup="true" aria-expanded="false">${av}<div class="un"><b>${esc(u.name)}</b><small>${u.admin ? "أدمن · " : ""}${verLabel(u)}</small></div>${NI.chev}</button>
         <div class="umenu" id="umenu" hidden>
-          <a href="user.html?id=${esc(u.uid)}" class="uitem">${NI.user}<span>بروفايلي</span></a>
+          <a href="user.html?id=${esc(u.uid)}" class="uitem" data-page-link="user">${NI.user}<span>بروفايلي</span></a>
           <a href="#support" class="uitem" onclick="event.preventDefault();window.openSupport&&openSupport()">${NI.chat}<span>الدعم الفني</span></a>
-          <a href="profile.html" class="uitem">${NI.gear}<span>الإعدادات</span></a>
-          ${u.admin ? `<a href="admin.html" class="uitem">${NI.grid}<span>لوحة التحكم</span></a>` : ""}
+          <a href="profile.html" class="uitem" data-page-link="profile">${NI.gear}<span>الإعدادات</span></a>
+          ${u.admin ? `<a href="admin.html" class="uitem">${NI.grid}<span>لوحة التحكم</span></a><a href="admin-pages.html" class="uitem">${NI.gear}<span>إدارة الصفحات</span></a>` : ""}
           <div class="usep"></div>
           <button type="button" class="uitem out" id="logoutBtn">${NI.out}<span>تسجيل الخروج</span></button>
         </div>
@@ -350,6 +439,7 @@
     const menu = document.getElementById("umenu"), chip = document.getElementById("uchip");
     chip.onclick = (e) => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; chip.setAttribute("aria-expanded", String(open)); };
     document.getElementById("logoutBtn").onclick = () => { menu.hidden = true; App.confirmLogout(); };
+    App.syncPageLinks(box);
   }
 
   // لوحة رابط أوفرلاي OBS مع زر نسخ (تُستعمل بصفحات الأدمن)
@@ -371,5 +461,6 @@
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => App.toast("تم نسخ الرابط ✓"), () => { const i = b.parentNode.querySelector("input"); i.select(); document.execCommand("copy"); App.toast("تم نسخ الرابط ✓"); });
   });
 
+  initPageVisibility();
   consumeToken();
 })();

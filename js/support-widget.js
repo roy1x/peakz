@@ -85,7 +85,8 @@
       V.innerHTML = hero() + `<div class="spw-body">
         <button class="spw-card spw-start" id="spwNew"><span><b>ابدأ محادثة جديدة</b><small>فريق الدعم بيرد عليك هون</small></span><i>‹</i></button>
         ${L.length ? `<div class="spw-sec">آخر محادثاتك</div>${L.map(row).join("")}` : ""}
-        <a class="spw-card spw-start" href="faq.html"><span><b>الأسئلة الشائعة</b><small>جواب سريع لأكثر الأسئلة</small></span><i>‹</i></a></div>`;
+        <a class="spw-card spw-start" href="faq.html" data-page-link="faq"><span><b>الأسئلة الشائعة</b><small>جواب سريع لأكثر الأسئلة</small></span><i>‹</i></a></div>`;
+      App.syncPageLinks(V);
     } else {
       V.innerHTML = `<div class="spw-top plain"><b>الرسائل</b><button class="btn primary small" id="spwNew">+ جديدة</button></div><div class="spw-body">${tickets.length ? tickets.map(row).join("") : `<div class="spw-none">ما عندك محادثات بعد</div>`}</div>`;
     }
