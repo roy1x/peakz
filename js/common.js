@@ -63,7 +63,19 @@
     document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
   };
   document.addEventListener("click", (e) => { const m = document.getElementById("umenu"); if (m && !m.hidden && !e.target.closest(".uwrap")) { m.hidden = true; const c = document.getElementById("uchip"); if (c) c.setAttribute("aria-expanded", "false"); } });
-  App.onUser = (fn) => App.listeners.push(fn);
+  let userRevision = 0;
+  function notifyUser() {
+    userRevision++;
+    App.listeners.forEach((fn) => fn(App.user));
+  }
+  App.onUser = (fn) => {
+    App.listeners.push(fn);
+    if (!App.ready) return;
+    const revision = userRevision;
+    queueMicrotask(() => {
+      if (revision === userRevision) fn(App.user);
+    });
+  };
   App.scrollToLinkedEvent = (() => {
     let followedHash = "";
     return () => {
@@ -165,7 +177,7 @@
       verRef.on("value", (x) => {
         App.verified = x.val() === true;
         try { const l = JSON.parse(localStorage.getItem("lastUser") || "null"); if (l && l.name === App.user.name) { l.ver = App.verified; localStorage.setItem("lastUser", JSON.stringify(l)); } } catch (e) {}
-        App.listeners.forEach((fn) => fn(App.user)); renderUserBox();
+        notifyUser(); renderUserBox();
       }, () => {});
       if (!App.user.admin) trackDevice(App.user);
       db.ref("users/" + u.uid).update({ name: App.user.name, avatar, lastLogin: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
@@ -174,7 +186,7 @@
     if (App.user && App.user.admin && App.hideVpnGate && !/[?&]vpntest=1/.test(location.search)) App.hideVpnGate();
     App.ready = true; document.body.classList.add("ready");
     renderUserBox();
-    App.listeners.forEach((fn) => fn(App.user));
+    notifyUser();
   });
 
   const ICONS = {

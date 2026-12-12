@@ -24,6 +24,29 @@
     "بانتظار السحب": "Waiting for the draw",
     "بانتظار القرعة": "Waiting for the draw",
     "التخمين مقفول": "Guessing closed",
+    "مشاركاتي": "My activity",
+    "تابع مشاركاتك وتخميناتك ونتائجك.": "See your entries, guesses and results.",
+    "أنواع المشاركات": "Activity categories",
+    "عرض الأقدم": "Show older activity",
+    "الأقدم": "Older",
+    "الأحدث": "Newer",
+    "الصفحة": "Page",
+    "تعذّر تحميل سجل النشاط": "Could not load the activity log.",
+    "الكتابات المتكررة على نفس الشي خلال 30 ثانية بتنسجّل مرة وحدة.": "Repeat changes to the same item within 30 seconds are logged once.",
+    "فزت بالسحب": "Won the giveaway",
+    "انتهى السحب": "Giveaway ended",
+    "تم تسجيل مشاركتك": "Entered",
+    "من الفائزين": "Among the winners",
+    "لم يتم اختيارك في القرعة": "Not selected in the draw",
+    "البطولة جارية": "Tournament in progress",
+    "تم اختيارك في القرعة": "Selected in the draw",
+    "المركز الثاني": "Second place",
+    "المركز الثالث": "Third place",
+    "آخر تخمين": "Latest guess",
+    "جاري تحميل المشاركات...": "Loading your activity...",
+    "تعذّر تحميل المشاركات": "Could not load your activity.",
+    "ما في مشاركات في أحدث الفعاليات المعروضة": "No entries in the latest events shown.",
+    "ما في مشاركات من هذا النوع": "No activity in this category.",
   });
   const path = location.pathname, isAdmin = /admin/.test(path), isOv = /overlay/.test(path);
   let lang = "ar";
@@ -42,6 +65,7 @@
 
   const orig = new WeakMap(), attrs = new WeakMap(), ATTR = ["placeholder", "title", "aria-label", "alt"];
   function proc(node) {
+    if (node.parentElement?.closest('[translate="no"]')) return;
     const d = node.data, o = orig.get(node);
     if (o && (d === o.en || d === o.ar)) { const w = lang === "en" ? o.en : o.ar; if (d !== w) node.data = w; return; }
     if (!hasAr.test(d)) return;

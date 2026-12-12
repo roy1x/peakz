@@ -948,3 +948,30 @@ html.page-status-loading main{visibility:hidden}
 .page-control select{width:auto;min-width:110px;min-height:40px;padding-inline:8px}
 .page-control-actions{margin-inline-start:auto}
 #page-controls-status{margin-top:10px;min-height:1.5em;text-align:start}
+
+/* صفحات سجل الأدمن ومشاركات الحساب */
+.audit-pagination{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:12px}
+.audit-pagination .btn:first-child{justify-self:start}
+.audit-pagination .btn:last-child{justify-self:end}
+.audit-pagination .btn:disabled{opacity:.5;cursor:default}
+.audit-arrow{display:inline-block}
+html[dir="ltr"] .audit-arrow{transform:scaleX(-1)}
+#auditStatus:empty,.participation-status:empty,.participation-more[hidden]{display:none}
+#auditStatus{margin-top:8px}
+
+.participation{padding:clamp(16px,4vw,26px)}
+.participation-head{margin-bottom:14px}
+.participation-head h2{font-size:clamp(20px,3vw,25px);margin-bottom:4px}
+.participation-head .hint{margin:0;text-align:start}
+.participation-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+.participation-tabs button{padding-inline:6px}
+.participation-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.participation-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
+.participation-card h3{font-size:15px;overflow-wrap:anywhere}
+.participation-card small,.participation-guess>span{color:var(--muted)}
+.participation-card .badge{white-space:normal;text-align:center}
+.participation-card .badge.open::before{animation:none}
+.participation-guess{display:flex;justify-content:space-between;align-items:center;gap:10px;grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.participation-guess bdi{font-weight:700;color:var(--text)}
+.participation-status,.participation-more{margin-top:12px}
+@media(max-width:700px){.participation-list{grid-template-columns:1fr}}

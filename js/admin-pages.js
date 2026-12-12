@@ -76,5 +76,4 @@
   }
 
   App.onUser(render);
-  if (App.ready) render(App.user);
 })();

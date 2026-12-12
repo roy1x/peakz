@@ -3,7 +3,7 @@
   const { db, esc, C } = App;
   App.shell("");
   const root = document.getElementById("root");
-  let prof = null, ver = null, started = false;
+  let prof = null, ver = null, profileUid, stopProfile;
 
   const MSG = {
     ok: "تم التوثيق بنجاح",
@@ -21,12 +21,23 @@
   if (dc) { history.replaceState(null, "", location.pathname); setTimeout(() => App.toast((MSG[dc] || MSG.err) + (dc === "dup" && who ? " (" + who + ")" : "")), 600); }
 
   App.onUser((u) => {
-    if (!u) {
-      started = false;
+    const uid = u?.uid || null;
+    if (uid === profileUid) {
+      if (uid) paintStatus();
+      return;
+    }
+    stopProfile?.();
+    stopProfile = null;
+    profileUid = uid;
+    prof = null;
+    ver = null;
+    if (!uid) {
       root.innerHTML = `<div class="empty"><div>سجّل دخولك بكيك لتشوف ملفك وتوثّق حسابك</div><div class="center"><button class="btn primary" id="l">تسجيل الدخول بكيك</button></div></div>`;
       document.getElementById("l").onclick = () => App.login("profile.html");
-    } else start();
-    if (u) paintStatus();
+    } else {
+      start(uid);
+      paintStatus();
+    }
   });
 
   async function api(path, method) {
@@ -35,11 +46,10 @@
     return r.json();
   }
 
-  function start() {
-    if (started) return; started = true;
+  function start(uid) {
     root.innerHTML = `
       <h1 class="plain">ملفي الشخصي</h1>
-      <div class="panel" id="csPanel"><h2>تخصيص البروفايل <a class="btn ghost small" id="csView" href="user.html?id=${esc(App.user.uid)}">عرض بروفايلي</a></h2>
+      <div class="panel" id="csPanel"><h2>تخصيص البروفايل <a class="btn ghost small" id="csView" href="user.html?id=${esc(uid)}">عرض بروفايلي</a></h2>
         <div class="csprev"><div class="ubanner" id="csBn"></div><div class="csav" id="csAv"></div></div>
         <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap">
           <label class="btn ghost small">تغيير الصورة<input type="file" id="csAvF" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
@@ -48,6 +58,7 @@
         <div class="field"><label>نبذة قصيرة (حتى 80 حرف)</label><input id="csBio" maxlength="80" placeholder="اكتب شي عنك..." autocomplete="off"></div>
         <div style="margin-top:12px"><button class="btn primary" id="csSave">حفظ</button></div>
         <p class="hint" style="text-align:start;margin-top:12px">اسمك وبادجاتك من كيك (OG وVIP وغيرها) بتظهر دايماً جنب اسمك وما بتتغير. الصور بتنقص بحجمها تلقائياً. ممنوع المحتوى المسيء، والإدارة بتحذف أي صورة مخالفة.</p></div>
+      <section class="panel participation" id="myParticipation"></section>
       <div class="panel" id="lvPanel"><h2>مستواي</h2><div class="hint" id="lvBox">جاري التحميل...</div></div>
       <div class="panel" id="bdPanel"><h2>بادجاتي <small id="bdCount"></small></h2><div id="bdBox" class="bdgs"></div>
         <details class="bdmore"><summary>كل البادجات</summary><div id="bdAll" class="bdgs"></div></details></div>
@@ -61,21 +72,34 @@
 `;
     document.getElementById("dLink").onclick = linkDiscord;
     document.getElementById("dRe").onclick = recheck;
-    db.ref("profiles/" + App.user.uid).on("value", (s) => {
+    const profileRef = db.ref("profiles/" + uid), verifiedRef = db.ref("verified/" + uid);
+    const unmountParticipation = App.mountParticipation(document.getElementById("myParticipation"), uid);
+    const updateProfile = profileRef.on("value", (s) => {
+      if (profileUid !== uid) return;
       prof = s.val() || {};
       paintStatus();
     });
-    db.ref("verified/" + App.user.uid).on("value", (s) => { ver = s.val(); paintStatus(); });
+    const updateVerification = verifiedRef.on("value", (s) => {
+      if (profileUid !== uid) return;
+      ver = s.val();
+      paintStatus();
+    });
+    stopProfile = () => {
+      profileRef.off("value", updateProfile);
+      verifiedRef.off("value", updateVerification);
+      unmountParticipation();
+    };
     recheck(true);
-    paintLevel();
-    initCos();
+    paintLevel(uid);
+    initCos(uid);
   }
 
   // تخصيص البروفايل
-  let csNew = {};
-  function initCos() {
-    const uid = App.user.uid, $ = (x) => document.getElementById(x);
+  function initCos(uid) {
+    const panel = document.getElementById("csPanel"), $ = (x) => panel.querySelector("#" + x);
+    let csNew = {};
     const paint = (cs) => {
+      if (!panel.isConnected) return;
       cs = cs || {};
       $("csBn").style.backgroundImage = Cos.ok(csNew.banner || cs.banner) ? `url('${csNew.banner || cs.banner}')` : "";
       const av = Cos.ok(csNew.avatar || cs.avatar) ? csNew.avatar || cs.avatar : App.user.avatar || "";
@@ -100,10 +124,11 @@
   }
 
   // اللفل والبادجات
-  async function paintLevel() {
-    const uid = App.user.uid, box = document.getElementById("lvBox");
+  async function paintLevel(uid) {
+    const box = document.getElementById("lvBox");
     try {
       const [lv, st, tops] = await Promise.all([Lv.loadLevel(uid), Lv.loadStats(uid).catch(() => ({})), Lv.top(200).catch(() => [])]);
+      if (!box.isConnected) return;
       const xp = lv.xp || 0, pr = Lv.progress(xp), i = xp > 0 ? tops.findIndex((x) => x.uid === uid) : -1;
       const stats = { ...st, level: pr.level, ab: lv.ab, subMonths: lv.subMonths || 0, msgs: lv.msgs || 0, hours: Math.floor((lv.mins || 0) / 60) };
       box.className = "";
