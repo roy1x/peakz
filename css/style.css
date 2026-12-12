@@ -931,6 +931,9 @@ html[dir="rtl"] .sp-send svg{transform:scaleX(-1)}
 html.page-status-loading main{visibility:hidden}
 .site-page-content[hidden],.site-page-notice[hidden],.site-page-notice button[hidden],
 [data-page-link][hidden],[data-page-group][hidden],.hscroll[hidden],.hdots a[hidden]{display:none!important}
+[data-page-content][hidden],[data-page-soon][hidden]{display:none!important}
+.home-page-soon{display:block;width:min(100%,640px);margin-inline:auto;padding:24px;text-align:center;color:var(--text)}
+.home-page-soon span,.home-tile-soon{color:var(--muted);font-size:13px}
 .site-page-notice{min-height:55vh;display:grid;place-items:center;text-align:center}
 .site-page-notice .panel{width:min(100%,580px);padding:clamp(28px,6vw,60px) 18px}
 .site-page-notice h1{font-size:clamp(22px,4vw,34px);line-height:1.45}

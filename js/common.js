@@ -222,6 +222,7 @@
   App.pageModes = pageModes;
   App.pageMode = (key) => pageVisibility?.[key] || "active";
   App.isPageActive = (key) => pageVisibility !== null && App.pageMode(key) === "active";
+  App.isPageListed = (key) => pageVisibility !== null && App.pageMode(key) !== "stopped";
   App.onPageVisibility = (listener) => {
     const notify = () => listener(pageVisibility !== null, visibilityUnavailable);
     window.addEventListener("pagevisibilitychange", notify);
@@ -237,13 +238,19 @@
 
   App.syncPageLinks = (root = document) => {
     root.querySelectorAll("[data-page-link]").forEach((element) => {
-      element.hidden = !App.isPageActive(element.dataset.pageLink);
+      element.hidden = !App.isPageListed(element.dataset.pageLink);
     });
     root.querySelectorAll("[data-page-group]").forEach((element) => {
-      element.hidden = !element.dataset.pageGroup.split(" ").some(App.isPageActive);
+      element.hidden = !element.dataset.pageGroup.split(" ").some(App.isPageListed);
+    });
+    root.querySelectorAll("[data-page-content]").forEach((element) => {
+      element.hidden = !App.isPageActive(element.dataset.pageContent);
+    });
+    root.querySelectorAll("[data-page-soon]").forEach((element) => {
+      element.hidden = App.pageMode(element.dataset.pageSoon) !== "soon";
     });
     root.querySelectorAll(".brand").forEach((brand) => {
-      if (App.isPageActive("home")) brand.href = PAGES.home[0];
+      if (App.isPageListed("home")) brand.href = PAGES.home[0];
       else brand.removeAttribute("href");
     });
   };

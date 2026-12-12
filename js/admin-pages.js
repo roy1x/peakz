@@ -23,7 +23,7 @@
     root.innerHTML = `
       <div class="atabs"><a href="admin.html">لوحة التحكم</a><a class="on" href="admin-pages.html" aria-current="page">إدارة الصفحات</a></div>
       <h1 class="plain">إدارة الصفحات</h1>
-      <p class="hint page-controls-hint">تتطبّق الحالة فورًا. تختفي الصفحات الموقوفة والقادمة من الرئيسية والتنقل، وتبقى بياناتها محفوظة.</p>
+      <p class="hint page-controls-hint">روابط الصفحات القادمة تظل ظاهرة. الصفحات الموقوفة تختفي من الرئيسية والتنقل. تبقى بيانات الصفحات محفوظة.</p>
       <div class="panel page-controls">
         ${Object.entries(pages).map(([key, [href, , label]]) => `
           <div class="page-control">
