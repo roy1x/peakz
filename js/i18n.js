@@ -12,7 +12,7 @@
     "تعذّر تحميل حالة الصفحة": "Could not load the page status.",
     "إعادة المحاولة": "Try again",
     "هذه الصفحة متاحة للإدارة فقط": "This page is available to administrators only.",
-    "تتطبّق الحالة فورًا. تختفي الصفحات الموقوفة والقادمة من الرئيسية والتنقل، وتبقى بياناتها محفوظة.": "Changes apply right away. Disabled and coming-soon pages disappear from the homepage and navigation. Page data stays saved.",
+    "روابط الصفحات القادمة تظل ظاهرة. الصفحات الموقوفة تختفي من الرئيسية والتنقل. تبقى بيانات الصفحات محفوظة.": "Coming-soon pages stay in navigation. Disabled pages disappear from the homepage and navigation. Page data stays saved.",
     "جاري تحميل حالات الصفحات…": "Loading page states…",
     "جاري حفظ الحالة…": "Saving page state…",
     "تم تحديث حالة الصفحة": "Page status updated.",

@@ -134,7 +134,7 @@
       return;
     }
 
-    const item = (w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${App.isPageActive("user") && /^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`;
+    const item = (w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${App.isPageListed("user") && /^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`;
     let seq = wins.slice(0, 16);
     while (seq.length < 8) seq = seq.concat(seq);
     const one = seq.map(item).join("");
