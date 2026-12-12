@@ -27,7 +27,7 @@
       if (g.tournament || g.status !== "open") continue;
       const open = isOpen(g, now);
       events.push({
-        type: "مسابقة", title: g.title, prize: g.prize, href: url("giveaways", id),
+        page: "giveaways", type: "مسابقة", title: g.title, prize: g.prize, href: url("giveaways", id),
         open, endsAt: drawTime(open, g.endsAt), action: "شارك في السحب",
         status: open ? "تنتهي بعد" : "بانتظار السحب",
       });
@@ -38,7 +38,7 @@
       const endsAt = Number(h.guessEndsAt) || 0;
       const open = h.phase === "collecting" && h.guessOpen === true && (!h.guessEndsAt || endsAt > now);
       const status = h.phase === "opening" ? "جاري التفتيح" : open ? "التخمين مفتوح" : "التخمين مقفول";
-      events.push({ type: "بونص هانت", title: h.title, href: url("bonus", id), open, endsAt: drawTime(open, endsAt), action: "أرسل تخمينك", status });
+      events.push({ page: "bonus", type: "بونص هانت", title: h.title, href: url("bonus", id), open, endsAt: drawTime(open, endsAt), action: "أرسل تخمينك", status });
     }
 
     for (const [id, t] of Object.entries(tournaments)) {
@@ -47,7 +47,7 @@
       const open = t.status === "reg" && isOpen(g, now);
       const status = t.status === "live" ? "جارية الآن" : t.status === "seeded" ? "القرعة تمّت"
         : open ? "التسجيل مفتوح" : g ? "بانتظار القرعة" : "التسجيل غير متاح حالياً.";
-      events.push({ type: "بطولة", title: t.title, href: url("tournaments", id), open, endsAt: open ? Number(g.endsAt) : 0, action: "سجّل في البطولة", status });
+      events.push({ page: "tournaments", type: "بطولة", title: t.title, href: url("tournaments", id), open, endsAt: open ? Number(g.endsAt) : 0, action: "سجّل في البطولة", status });
     }
 
     return events;
@@ -56,7 +56,7 @@
   function renderEvents() {
     clearTimeout(timer);
     const now = App.now();
-    const events = collectEvents(now);
+    const events = collectEvents(now).filter((event) => App.isPageActive(event.page));
     const openEvents = events.filter((event) => event.open);
     const deadline = (event) => event.endsAt || Number.MAX_SAFE_INTEGER;
     openEvents.sort((a, b) => deadline(a) - deadline(b));
@@ -118,6 +118,10 @@
   }
 
   function renderWinners() {
+    if (!giveaways || !App.isPageActive("giveaways")) {
+      winnersBox.replaceChildren();
+      return;
+    }
     const wins = [];
     const now = App.now();
     const ordered = Object.values(giveaways).filter((g) => !g.tournament && g.winners && !isOpen(g, now))
@@ -130,7 +134,7 @@
       return;
     }
 
-    const item = (w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${/^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`;
+    const item = (w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${App.isPageActive("user") && /^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`;
     let seq = wins.slice(0, 16);
     while (seq.length < 8) seq = seq.concat(seq);
     const one = seq.map(item).join("");
@@ -153,6 +157,10 @@
   watch("tournaments", 40, (data) => {
     tournaments = data;
     watchRegistrationGiveaways();
+    renderEvents();
+  });
+  App.onPageVisibility(() => {
+    renderWinners();
     renderEvents();
   });
   document.addEventListener("visibilitychange", () => {
