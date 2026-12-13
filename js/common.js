@@ -227,6 +227,7 @@
     leaderboard: ["leaderboard.html", "trophy", "ليدر بورد", "leaderboard"],
     stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
     offers: ["offers.html", "gift", "العروض", "offers"],
+    "rtp-levels": ["rtp-levels.html", "trophy", "مستويات المكافآت"],
     profile: ["profile.html", "gear", "ملفي الشخصي"],
     user: ["user.html", "user", "البروفايل العام"],
     faq: ["faq.html", "chat", "الأسئلة الشائعة"],
