@@ -34,6 +34,13 @@
       } catch (e) {}
     };
     ["set", "update", "remove"].forEach((m) => { const o = R[m]; R[m] = function () { log(m, this); return o.apply(this, arguments); }; });
+    const transaction = R.transaction;
+    R.transaction = function () {
+      return transaction.apply(this, arguments).then((result) => {
+        if (result?.committed) log("update", this);
+        return result;
+      });
+    };
   })();
 
   App.login = (returnTo) => {
