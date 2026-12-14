@@ -4,6 +4,7 @@
 
   const L = (ar, en) => window.I18N?.lang === 'en' ? en : ar;
   const SITE = 'https://rtp.bet/';
+  const COMPETITION_GAMES = 'https://rtp.bet/en-US/tag/lunatic-labs';
   const CODE = 'PEAKZ9';
   const GUIDE = 'https://kick.com/peakz9/clips/clip_01M9RMGH3G4HRKMD4T7TQ8EMNY';
   const langParam = new URLSearchParams(location.search).get('lang');
@@ -62,6 +63,7 @@
           <h2>${L('مسابقة أعلى مضاعف', 'Highest-multiplier competition')}</h2>
           <p>${L('تستمر المسابقة حتى', 'The competition runs until')} ${date()}. ${L('يُحدَّد ترتيب الفائزين حسب أعلى مضاعف فوز في الألعاب التالية:', 'Winners are ranked by their highest win multiplier in these games:')}</p>
           <ul class="rtp-games">${games.map(game => `<li dir="ltr">${game}</li>`).join('')}</ul>
+          <div class="rtp-actions"><a class="btn primary" href="${COMPETITION_GAMES}" target="_blank" rel="noopener">${L('عرض ألعاب المسابقة', 'View competition games')}</a></div>
           <dl class="rtp-metrics">
             <div><dt>${L('أعلى مضاعف وقت الإعلان', 'Highest multiplier at announcement')}</dt><dd><bdi dir="ltr">546×</bdi></dd></div>
             <div><dt>${L('الحد الأدنى للرهان', 'Minimum bet')}</dt><dd>${amount(0.2)}</dd><small>${L('أو ما يعادله بالعملات الأخرى', 'Or equivalent in other currencies')}</small></div>
