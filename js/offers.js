@@ -7,6 +7,7 @@
   const COMPETITION_GAMES = 'https://rtp.bet/en-US/tag/lunatic-labs';
   const COMPETITION_STANDINGS = 'https://t.me/s/betrtp_official/35';
   const COMPETITION_ANNOUNCEMENT = 'https://x.com/betRTP/status/2131487227515461795?s=20';
+  const competitionName = '<bdi dir="ltr">King of the Lab</bdi>';
   const CODE = 'PEAKZ9';
   const GUIDE = 'https://kick.com/peakz9/clips/clip_01M9RMGH3G4HRKMD4T7TQ8EMNY';
   const langParam = new URLSearchParams(location.search).get('lang');
@@ -48,24 +49,28 @@
 
   function hero(home) {
     const tag = home ? 'h2' : 'h1';
-    const heading = home ? L('مسابقة أعلى مضاعف حتى', 'Highest-multiplier competition until') : L('أربع بطولات لأعلى مضاعف حتى', 'Four highest-multiplier tournaments until');
+    const title = home ? L(`بطولات ${competitionName}`, `${competitionName} tournaments`) : L('العروض', 'Offers');
     return `<section class="rtp-hero">
       <div>
         <span class="rtp-wordmark" dir="ltr">RTP<span>.BET</span></span>
-        <${tag}>${L(home ? 'العروض والمسابقة' : 'العروض', home ? 'Offers and competition' : 'Offers')}</${tag}>
-        <p>${heading} ${deadline()}.</p>
+        <${tag}>${title}</${tag}>
+        <p>${L('أربع بطولات لأعلى مضاعف حتى', 'Four highest-multiplier tournaments until')} ${deadline()}.</p>
         <div class="rtp-actions">${home
           ? `<a class="btn primary" href="${pageHref('offers.html')}" data-page-link="offers">${L('تفاصيل العروض', 'Offer details')}</a>`
           : siteLink()}${levelLink()}</div>
       </div>
-      <div class="rtp-prize"><small>${home ? L('جوائز مسابقة كل الألعاب', 'All-games prize pool') : L('مجموع جوائز البطولات', 'Total tournament prize pool')}</small><strong>${amount(home ? allGamesPool : totalPool)}</strong></div>
+      <div class="rtp-prize">
+        <small>${L('مجموع جوائز البطولات', 'Total tournament prize pool')}</small>
+        <strong>${amount(totalPool)}</strong>
+        ${home ? `<small>${amount(allGamesPool)} ${L('لبطولة كل ألعاب Lunatic Labs', 'for the all-games tournament')}</small>
+        <small>${amount(singleGamePool)} ${L('لكل بطولة من الثلاث الأخرى', 'for each of the three individual tournaments')}</small>` : ''}
+      </div>
     </section>`;
   }
 
   function offers() {
     const places = L(['المركز الأول', 'المركز الثاني', 'المركز الثالث', 'المركز الرابع', 'المركز الخامس'],
       ['1st place', '2nd place', '3rd place', '4th place', '5th place']);
-    const competitionName = '<bdi dir="ltr">King of the Lab</bdi>';
     const prizeList = prizes => `<ol class="rtp-prizes">${prizes.map((prize, i) => `<li><span>${places[i]}</span><strong>${amount(prize)}</strong></li>`).join('')}</ol>`;
     return `${hero(false)}
       <div class="rtp-grid">
