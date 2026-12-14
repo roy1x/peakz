@@ -86,7 +86,7 @@
           </ol>
           <div class="rtp-actions">
             <a class="btn primary" href="${COMPETITION_GAMES}" target="_blank" rel="noopener">${L('عرض ألعاب المسابقة', 'View competition games')}</a>
-            <a class="btn ghost" href="${COMPETITION_STANDINGS}" target="_blank" rel="noopener">${L('ترتيب كل الألعاب · 14 ديسمبر', 'All-games standings · Dec 14')}</a>
+            <a class="btn ghost" href="${COMPETITION_STANDINGS}" target="_blank" rel="noopener">${L('ترتيب كل الألعاب', 'All-games standings')}</a>
             <a class="btn ghost" href="${COMPETITION_ANNOUNCEMENT}" target="_blank" rel="noopener">${L('الإعلان الرسمي على X', 'Official announcement on X')}</a>
           </div>
           <p class="rtp-note">${L('تخضع المسابقة لشروط الموقع.', 'The competition is subject to the site’s terms.')}</p>
