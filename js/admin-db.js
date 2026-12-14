@@ -76,6 +76,10 @@
   const REASON = { ip: "نفس الـ IP", dev: "نفس الجهاز/المتصفح", fp: "نفس بصمة الجهاز", discord: "نفس الديسكورد" };
   const isBanned = (uid) => (bans[uid] || {}).active === true;
   const nm = (uid) => (users[uid] || {}).name || uid;
+  const discordFor = (uid) => profiles[uid]?.discord || {};
+  const discordValue = (value) => value ? `<bdi dir="ltr" style="user-select:all">${esc(value)}</bdi>` : "—";
+  const discordHandle = (discord) => discord.username ? "@" + discord.username : "";
+  const discordCells = (discord) => `<td>${discordValue(discordHandle(discord))}</td><td>${discordValue(discord.id)}</td>`;
   async function adminPost(path, body) {
     const t = await firebase.auth().currentUser.getIdToken();
     const r = await fetch(C.workerUrl + path, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -103,12 +107,12 @@
     const gs = groupOrder();
     $("altsCount").textContent = gs.length ? `(${gs.reduce((n, m) => n + m.length, 0)} حساب)` : "";
     if (!gs.length) { el.innerHTML = '<div class="empty" style="padding:14px">ما في حسابات مكررة مكتشفة 👍</div>'; return; }
-    el.innerHTML = `<div class="utable-wrap"><table class="utable"><thead><tr><th>#</th><th>الحساب</th><th>الحالة</th><th>ديسكورد</th><th>مشترك مع</th><th></th></tr></thead><tbody>` +
+    el.innerHTML = `<div class="utable-wrap"><table class="utable"><thead><tr><th>#</th><th>الحساب</th><th>الحالة</th><th>يوزر ديسكورد</th><th>Discord ID</th><th>مشترك مع</th><th></th></tr></thead><tbody>` +
       gs.map((m, i) => m.map((uid, k) => {
-        const p = profiles[uid] || {}, d = p.discord || {}, b = blocked[uid] || {}, ban = bans[uid] || {};
+        const b = blocked[uid] || {}, ban = bans[uid] || {};
         const links = Object.entries(b.reasons || {}).flatMap(([kind, arr]) => (arr || []).map((o) => `<span class="chip">${esc(nm(o))} <small>${esc(REASON[kind] || kind)}</small></span>`));
         if (ban.via) links.push(`<span class="chip">${esc(nm(ban.via))} <small>سبب الحظر التلقائي</small></span>`);
-        return `<tr${k === 0 ? ' class="gstart"' : ""}><td>${k === 0 ? i + 1 : ""}</td><td><b>${esc(nm(uid))}</b>${b.ip ? `<br><small dir="ltr" style="color:#9aa8c7;user-select:all">${esc(b.ip)}</small>` : ""}</td><td>${statusTag(uid)}</td><td>${esc(d.name) || "—"}</td>
+        return `<tr${k === 0 ? ' class="gstart"' : ""}><td>${k === 0 ? i + 1 : ""}</td><td><b>${esc(nm(uid))}</b>${b.ip ? `<br><small dir="ltr" style="color:#9aa8c7;user-select:all">${esc(b.ip)}</small>` : ""}</td><td>${statusTag(uid)}</td>${discordCells(discordFor(uid))}
           <td>${links.join(" ") || "—"}</td>
           <td><div class="row" style="gap:6px;flex-wrap:nowrap">${isBanned(uid) ? `<button class="btn ghost small" data-unban="${esc(uid)}">فك الحظر</button>` : `<button class="btn danger small" data-ban="${esc(uid)}">حظر</button>`}
             ${blocked[uid] || vpn[uid] ? `<button class="btn primary small" data-clr="${esc(uid)}">اعتماد ✓</button>` : ""}</div></td></tr>`;
@@ -291,9 +295,9 @@
       </div>
 
       <div class="panel"><h2>👥 المستخدمين <small id="uCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>
-        <div class="row" style="margin-bottom:12px"><input id="uSearch" placeholder="ابحث بالاسم / ديسكورد..." style="flex:1;min-width:180px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,7,15,.5)">
+        <div class="row" style="margin-bottom:12px"><input id="uSearch" aria-label="البحث عن مستخدم" placeholder="ابحث باسم كيك أو يوزر ديسكورد أو Discord ID" style="flex:1;min-width:180px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,7,15,.5)">
           <button class="btn ghost small" id="uCsv">⬇️ تصدير CSV</button></div>
-        <div class="utable-wrap"><table class="utable"><thead><tr><th>كيك</th><th>الحالة</th><th>ديسكورد</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
+        <div class="utable-wrap"><table class="utable"><thead><tr><th>كيك</th><th>الحالة</th><th>يوزر ديسكورد</th><th>Discord ID</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
       </div>`;
 
     $("cSave").onclick = saveCmd;
@@ -317,7 +321,11 @@
     db.ref("vpn").on("value", (x) => { vpn = x.val() || {}; renderAlts(); renderUsers(); }, () => {});
     db.ref("blocked").on("value", (x) => { blocked = x.val() || {}; renderAlts(); }, () => {});
     db.ref("users").on("value", (x) => { users = x.val() || {}; renderUsers(); renderAlts(); });
-    db.ref("profiles").on("value", (x) => { profiles = x.val() || {}; renderUsers(); renderAlts(); });
+    db.ref("profiles").on("value", (x) => {
+      profiles = x.val() || {};
+      renderUsers(); renderAlts();
+      if (editUid && $("uEdit").classList.contains("show")) paintDiscord(editUid);
+    });
     db.ref("verified").on("value", (x) => { verifiedMap = x.val() || {}; renderUsers(); });
     db.ref("config/webhook").on("value", (x) => { hook = x.val(); renderChat(); });
     db.ref("config/lastChatAt").on("value", (x) => { lastChatAt = x.val() || 0; renderChat(); });
@@ -327,27 +335,27 @@
   // ---------------- المستخدمين ----------------
   function rows() {
     return Object.keys(users).map((uid) => {
-      const u = users[uid] || {}, p = profiles[uid] || {}, v = verifiedMap[uid] || {}, d = p.discord || {};
-      return { uid, kick: u.name || uid, discord: d.name || "", ok: v.ok === true, status: v.status || (d.id ? "" : "none"), last: u.lastLogin || 0 };
+      const u = users[uid] || {}, v = verifiedMap[uid] || {}, discord = discordFor(uid);
+      return { uid, kick: u.name || uid, discord, ok: v.ok === true, status: v.status || (discord.id ? "" : "none"), last: u.lastLogin || 0 };
     }).sort((a, b) => Number(b.ok) - Number(a.ok) || b.last - a.last);
   }
   function renderUsers() {
     const body = document.getElementById("uBody"); if (!body) return;
-    const q = (document.getElementById("uSearch").value || "").trim().toLowerCase();
-    const all = rows(), list = all.filter((r) => !q || [r.kick, r.discord].some((x) => String(x).toLowerCase().includes(q)));
+    const q = $("uSearch").value.trim().toLowerCase().replace(/^@/, "");
+    const all = rows(), list = all.filter((r) => !q || [r.kick, r.discord.username, r.discord.id].some((x) => String(x ?? "").toLowerCase().includes(q)));
     document.getElementById("uCount").textContent = `(${all.length} مسجّل · ${all.filter((r) => r.ok).length} موثّق)`;
     const tag = (r) => r.ok ? '<span class="vt ok">موثّق</span>' : r.status === "norole" ? '<span class="vt bad">بدون رول</span>' : r.status === "nomember" ? '<span class="vt bad">مو بالسيرفر</span>' : r.status === "banned" ? '<span class="vt bad">محظور</span>' : r.status === "vpn" ? '<span class="vt bad">VPN</span>' : r.status === "alt" ? '<span class="vt bad">حساب مكرر</span>' : '<span class="vt">غير مربوط</span>';
     body.innerHTML = list.length ? list.map((r) => `<tr>
-      <td>${esc(r.kick)}</td><td>${tag(r)}</td><td>${esc(r.discord) || "—"}</td>
+      <td>${esc(r.kick)}</td><td>${tag(r)}</td>${discordCells(r.discord)}
       <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn primary small" data-edit="${r.uid}">تعديل</button><a class="btn ghost small" href="admin-profiles.html?id=${r.uid}">البروفايل</a>${isBanned(r.uid) ? `<button class="btn ghost small" data-unban="${r.uid}">فك الحظر</button>` : `<button class="btn danger small" data-ban="${r.uid}">حظر</button>`}</div></td></tr>`).join("")
-      : `<tr><td colspan="4" class="msg">لا يوجد نتائج</td></tr>`;
+      : `<tr><td colspan="5" class="msg">لا يوجد نتائج</td></tr>`;
     bindBanBtns(body);
     body.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => openEdit(b.dataset.edit)));
   }
   function exportCsv() {
     const cell = (v) => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    const out = [["Kick", "Verified", "Discord"].map(cell).join(",")]
-      .concat(rows().map((r) => [r.kick, r.ok ? "yes" : "no", r.discord].map(cell).join(",")));
+    const out = [["Kick", "Verified", "Discord Username", "Discord ID"].map(cell).join(",")]
+      .concat(rows().map((r) => [r.kick, r.ok ? "yes" : "no", r.discord.username, r.discord.id].map(cell).join(",")));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + out.join("\n")], { type: "text/csv;charset=utf-8" }));
     a.download = "peakz-users.csv"; a.click(); URL.revokeObjectURL(a.href);
@@ -381,12 +389,17 @@
   let editUid = null;
   function openEdit(uid) {
     editUid = uid;
-    const u = users[uid] || {}, p = profiles[uid] || {}, d = p.discord;
-    $("ueTitle").textContent = "تعديل: " + (u.name || uid);
-    $("ueDiscord").textContent = d ? "ديسكورد مربوط: " + d.name + " (" + d.id + ")" : "ما في ديسكورد مربوط";
-    $("ueUnlink").style.display = d ? "" : "none";
+    $("ueTitle").textContent = "تعديل: " + nm(uid);
+    paintDiscord(uid);
     paintVer(uid);
     $("uEdit").classList.add("show");
+  }
+  function paintDiscord(uid) {
+    const d = discordFor(uid);
+    $("ueDiscord").innerHTML = d.id
+      ? `<div>يوزر ديسكورد ${discordValue(discordHandle(d))}</div><div>Discord ID ${discordValue(d.id)}</div>`
+      : "ما في ديسكورد مربوط";
+    $("ueUnlink").style.display = d.id ? "" : "none";
   }
   const VT = { ok: "موثّق", norole: "بدون رول", nomember: "مو بالسيرفر", banned: "محظور", vpn: "VPN", alt: "حساب مكرر", manual: "موثّق يدوياً" };
   function paintVer(uid) {
