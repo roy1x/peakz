@@ -5,6 +5,7 @@
   const L = (ar, en) => window.I18N?.lang === 'en' ? en : ar;
   const SITE = 'https://rtp.bet/';
   const COMPETITION_GAMES = 'https://rtp.bet/en-US/tag/lunatic-labs';
+  const COMPETITION_STANDINGS = 'https://t.me/s/betrtp_official/35';
   const COMPETITION_ANNOUNCEMENT = 'https://x.com/betRTP/status/2131487227515461795?s=20';
   const CODE = 'PEAKZ9';
   const GUIDE = 'https://kick.com/peakz9/clips/clip_01M9RMGH3G4HRKMD4T7TQ8EMNY';
@@ -85,6 +86,7 @@
           </ol>
           <div class="rtp-actions">
             <a class="btn primary" href="${COMPETITION_GAMES}" target="_blank" rel="noopener">${L('عرض ألعاب المسابقة', 'View competition games')}</a>
+            <a class="btn ghost" href="${COMPETITION_STANDINGS}" target="_blank" rel="noopener">${L('ترتيب كل الألعاب · 14 ديسمبر', 'All-games standings · Dec 14')}</a>
             <a class="btn ghost" href="${COMPETITION_ANNOUNCEMENT}" target="_blank" rel="noopener">${L('الإعلان الرسمي على X', 'Official announcement on X')}</a>
           </div>
           <p class="rtp-note">${L('تخضع المسابقة لشروط الموقع.', 'The competition is subject to the site’s terms.')}</p>
