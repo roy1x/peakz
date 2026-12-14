@@ -215,6 +215,9 @@
     chat: svg('<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.4A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/>'),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     grid: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+    chart: svg('<path d="M4 4v16h16M9 16v-4m5 4V9m5 7V6"/>'),
+    card: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-14 5h3"/>'),
+    database: svg('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
     user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
     out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
   };
@@ -468,6 +471,26 @@
     document.getElementById("logoutBtn").onclick = () => { menu.hidden = true; App.confirmLogout(); };
     App.syncPageLinks(box);
   }
+
+  const adminPages = [
+    ["admin.html", "gift", "المسابقات"],
+    ["admin-bonus.html", "target", "البونص هانت"],
+    ["admin-tournaments.html", "bracket", "البطولات"],
+    ["admin-slots.html", "grid", "السلوت كول"],
+    ["admin-profiles.html", "user", "البروفايلات"],
+    ["admin-stats.html", "chart", "الإحصائيات"],
+    ["admin-payouts.html", "card", "عناوين الاستلام"],
+    ["admin-points.html", "trophy", "النقاط"],
+    ["admin-support.html", "chat", "الدعم"],
+    ["admin-database.html", "database", "قاعدة البيانات"],
+    ["admin-pages.html", "gear", "إدارة الصفحات"],
+  ];
+  App.adminNav = (currentPage) => {
+    const links = adminPages.map(([href, icon, label]) =>
+      `<a href="${href}"${href === currentPage ? ' class="on" aria-current="page"' : ""}>${NI[icon]}<span>${label}</span></a>`
+    );
+    return `<nav class="atabs" aria-label="التنقّل في لوحة التحكم">${links.join("")}</nav>`;
+  };
 
   // لوحة رابط أوفرلاي OBS مع زر نسخ (تُستعمل بصفحات الأدمن)
   App.manualKey = (name) => "manual_" + (String(name).trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06FF_-]+/g, "") || Math.random().toString(36).slice(2, 8));

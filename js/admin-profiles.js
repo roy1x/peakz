@@ -4,7 +4,7 @@
   App.shell("giveaways");
   const root = document.getElementById("root");
   const $ = (id) => document.getElementById(id);
-  const TABS = (on) => `<h1 class="plain">لوحة التحكم</h1><div class="atabs"><a href="admin.html">🎟️ المسابقات</a><a href="admin-bonus.html">🎯 البونص هانت</a><a href="admin-tournaments.html">⚔️ البطولات</a><a href="admin-slots.html">🎰 السلوت كول</a><a href="admin-profiles.html" class="on">👤 البروفايلات</a><a href="admin-stats.html">📊 الإحصائيات</a><a href="admin-payouts.html">💳 عناوين الاستلام</a><a href="admin-points.html">🏆 النقاط</a><a href="admin-support.html">💬 الدعم</a><a href="admin-database.html">🗄️ قاعدة البيانات</a></div>`;
+  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-profiles.html")}`;
   let users = {}, levels = {}, id = new URLSearchParams(location.search).get("id") || "", newImg = {};
 
   App.onUser((u) => {
@@ -17,7 +17,7 @@
   let started = false;
   function start() {
     if (started) return; started = true;
-    root.innerHTML = TABS() + '<div id="ed"></div><div class="panel"><h2>ابحث عن شخص</h2><div class="field"><input id="q" placeholder="اسم كيك أو المعرّف (kick_123)..." autocomplete="off"></div><div class="tscroll"><table class="utable"><thead><tr><th>الاسم</th><th>المستوى</th><th>XP</th><th>الاشتراك</th><th></th></tr></thead><tbody id="body"></tbody></table></div></div>';
+    root.innerHTML = TABS + '<div id="ed"></div><div class="panel"><h2>ابحث عن شخص</h2><div class="field"><input id="q" placeholder="اسم كيك أو المعرّف (kick_123)..." autocomplete="off"></div><div class="tscroll"><table class="utable"><thead><tr><th>الاسم</th><th>المستوى</th><th>XP</th><th>الاشتراك</th><th></th></tr></thead><tbody id="body"></tbody></table></div></div>';
     $("q").oninput = list;
     db.ref("users").on("value", (s) => { users = s.val() || {}; list(); });
     db.ref("levels").on("value", (s) => { levels = s.val() || {}; list(); if (id && !$("ed").dataset.id) edit(id); });

@@ -3,7 +3,7 @@
   const { db, esc } = App, C = window.CONFIG, root = document.getElementById("root");
   App.shell("giveaways");
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
-  const TABS = () => `<h1 class="plain">${L("لوحة التحكم", "Dashboard")}</h1><div class="atabs"><a href="admin.html">${L("🎟️ المسابقات", "🎟️ Giveaways")}</a><a href="admin-bonus.html">${L("🎯 البونص هانت", "🎯 Bonus Hunt")}</a><a href="admin-tournaments.html">${L("⚔️ البطولات", "⚔️ Tournaments")}</a><a href="admin-slots.html">${L("🎰 السلوت كول", "🎰 Slot Calls")}</a><a href="admin-profiles.html">${L("👤 البروفايلات", "👤 Profiles")}</a><a href="admin-stats.html">${L("📊 الإحصائيات", "📊 Stats")}</a><a href="admin-payouts.html">${L("💳 عناوين الاستلام", "💳 Payout Addresses")}</a><a href="admin-points.html" class="on">${L("🏆 النقاط", "🏆 Points")}</a><a href="admin-support.html">${L("💬 الدعم", "💬 Support")}</a><a href="admin-database.html">${L("🗄️ قاعدة البيانات", "🗄️ Database")}</a></div>`;
+  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-points.html")}`;
   const fmt = (n) => Math.floor(n || 0).toLocaleString("en");
   const left = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600); return L(d + " يوم و " + h + " ساعة", d + "d " + h + "h"); };
   const when = (t) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -11,7 +11,7 @@
 
   App.onUser((u) => {
     isAdmin = !!(u && u.admin);
-    if (!u) { root.innerHTML = TABS() + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="l">${L("تسجيل الدخول بكيك", "Sign in with Kick")}</button></div></div>`; document.getElementById("l").onclick = () => App.login("admin-points.html"); }
+    if (!u) { root.innerHTML = TABS + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="l">${L("تسجيل الدخول بكيك", "Sign in with Kick")}</button></div></div>`; document.getElementById("l").onclick = () => App.login("admin-points.html"); }
     else if (!u.admin) root.innerHTML = `<div class="empty"><div>${L("حسابك مو أدمن: ", "Not an admin account: ")}${esc(u.name)}</div></div>`;
     else { build(); if (!started) { started = true; start(); } }
   });
@@ -27,7 +27,7 @@
 
   function build() {
     const pz = Array.from({ length: 10 }, (_, i) => `<div class="field" style="min-width:150px;flex:1"><label>${L("المركز", "Rank")} ${i + 1}</label><input data-pz="${i + 1}" maxlength="40" value="${esc((prizes[i + 1]) || "")}" placeholder="${L("مثلاً 25$", "e.g. $25")}"></div>`).join("");
-    root.innerHTML = TABS() + `
+    root.innerHTML = TABS + `
       <div class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div><b>${L("الدور الحالي", "Current round")}</b><div class="msg" id="pmeta" style="text-align:start"></div></div>
         <button class="btn danger" id="preset">${L("ريست النقاط للكل الآن", "Reset all points now")}</button></div></div>

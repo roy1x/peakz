@@ -274,10 +274,55 @@ input,select{font-family:inherit;color:var(--text)}
 .ci{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(5,7,15,.6);outline:none;width:100%;min-width:90px}
 .ci:focus{border-color:var(--b1)}
 .ci.n{width:120px;font-variant-numeric:tabular-nums}
-.atabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
-.atabs a,.atabs .soon{padding:9px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-weight:600}
-.atabs a.on{background:linear-gradient(135deg,#2f6bff,#22b8ff);color:#fff;border-color:transparent}
-.atabs .soon{opacity:.45}
+.atabs {
+  --tab-columns: 11;
+  --tab-gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--tab-gap);
+  margin: 8px 0 20px;
+  padding: 6px;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  background: var(--bg2);
+}
+.atabs a {
+  flex: 0 0 calc((100% - (var(--tab-columns) - 1) * var(--tab-gap)) / var(--tab-columns));
+  display: grid;
+  grid-template-rows: 18px minmax(2.5em, auto);
+  align-content: center;
+  align-items: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.atabs a span { max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
+.atabs a:hover { color: var(--text); background: rgba(159,192,255,.07); }
+.atabs a:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.atabs a.on {
+  border-color: #4567a7;
+  background: #203765;
+  box-shadow: inset 0 -2px #80afff;
+  color: var(--text);
+}
+.atabs a.on .ni { color: #a8c8ff; }
+@media (max-width: 1080px) {
+  .atabs { --tab-columns: 6; }
+}
+@media (max-width: 620px) {
+  .atabs { --tab-columns: 4; padding: 4px; border-radius: 13px; }
+  .atabs a { min-height: 58px; font-size: 12px; }
+}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:14px}
 .brk{display:flex;gap:22px;overflow-x:auto;padding:6px 2px 12px;direction:rtl}
@@ -484,7 +529,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--b1)!important;outline
 .cd{background:var(--bg2);border:1px solid var(--line2);border-radius:12px}
 .site-foot b{color:var(--text)}.site-foot a:hover{color:var(--text)}
 .legal h3{color:var(--text)}.legal p{color:#c4c8d2}.legal a{color:var(--b1)}
-.atabs a,.atabs .soon{border-radius:10px;background:none;border-color:var(--line2)}.atabs a.on{background:var(--b1);color:#fff;border-color:var(--b1)}
 .ddi{padding:8px 12px!important}.ddp{min-width:200px}
 
 /* اللفل والبادجات */

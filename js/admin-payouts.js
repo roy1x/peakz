@@ -3,13 +3,13 @@
   const { db, esc } = App, root = document.getElementById("root"), MAX = 4, SHOW = 80;
   App.shell("giveaways");
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
-  const TABS = () => `<h1 class="plain">${L("لوحة التحكم", "Dashboard")}</h1><div class="atabs"><a href="admin.html">${L("🎟️ المسابقات", "🎟️ Giveaways")}</a><a href="admin-bonus.html">${L("🎯 البونص هانت", "🎯 Bonus Hunt")}</a><a href="admin-tournaments.html">${L("⚔️ البطولات", "⚔️ Tournaments")}</a><a href="admin-slots.html">${L("🎰 الكولات", "🎰 Slot Calls")}</a><a href="admin-database.html">${L("🗄️ قاعدة البيانات", "🗄️ Database")}</a><a href="admin-payouts.html" class="on">${L("💳 عناوين الاستلام", "💳 Payout Addresses")}</a><a href="admin-points.html">${L("🏆 النقاط", "🏆 Points")}</a><a href="admin-support.html">${L("💬 الدعم", "💬 Support")}</a></div>`;
+  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-payouts.html")}`;
   const norm = (s) => String(s || "").trim().toLowerCase();
   let users = {}, pay = {}, q = "", started = false, isAdmin = false;
 
   App.onUser((u) => {
     isAdmin = !!(u && u.admin);
-    if (!u) { root.innerHTML = TABS() + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="lg">${L("تسجيل الدخول", "Sign in")}</button></div></div>`; const b = document.getElementById("lg"); if (b) b.onclick = () => App.login(); }
+    if (!u) { root.innerHTML = TABS + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="lg">${L("تسجيل الدخول", "Sign in")}</button></div></div>`; const b = document.getElementById("lg"); if (b) b.onclick = () => App.login(); }
     else if (!u.admin) root.innerHTML = `<div class="empty"><div>${L("حسابك مو أدمن: ", "Not an admin account: ")}${esc(u.name)}</div></div>`;
     else { build(); if (!started) { started = true; start(); } }
   });
@@ -27,7 +27,7 @@
   const who = (uid) => `<b>${esc(nm(uid))}</b>${pay[uid] && pay[uid].site ? ` <small dir="ltr">(${esc(pay[uid].site)})</small>` : ""}`;
 
   function build() {
-    root.innerHTML = TABS() + `
+    root.innerHTML = TABS + `
       <div class="panel" style="margin-bottom:14px"><b>${L("تحقق من المطابقة", "Match check")}</b>
         <div class="msg" style="text-align:start">${L("اكتب عنوان وبيتأكد إذا نفس العنوان بالضبط مسجّل عند أي مستخدم.", "Enter an address to see if the exact same address is saved for any user.")}</div>
         <div class="row" style="gap:10px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:240px;margin:0"><input id="chk" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${L("العنوان", "Address")}"></div>

@@ -17,11 +17,9 @@
     else start();
   });
 
-  const tabs = '<div class="atabs"><a href="admin.html">🎟️ المسابقات</a><a href="admin-bonus.html">🎯 البونص هانت</a><a href="admin-tournaments.html" class="on">⚔️ البطولات</a><a href="admin-slots.html">🎰 السلوت كول</a><a href="admin-profiles.html">👤 البروفايلات</a><a href="admin-stats.html">📊 الإحصائيات</a><a href="admin-payouts.html">💳 عناوين الاستلام</a><a href="admin-points.html">🏆 النقاط</a><a href="admin-support.html">💬 الدعم</a><a href="admin-database.html">🗄️ قاعدة البيانات</a></div>';
-
   function start() {
     if (started) return; started = true;
-    root.innerHTML = `<h1 class="plain">لوحة التحكم</h1>${tabs}
+    root.innerHTML = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-tournaments.html")}
       ${App.overlayPanel("overlay-tournament.html", "البطولات", "بـ OBS: Sources ← Browser ← الصق الرابط. الحجم 440×320 (أو أي حجم بنفس النسبة). بيعرض آخر بطولة شغّالة: التسجيل، القرعة، المباراة الحالية والنتائج، ثم البطل.")}
       <div class="panel"><h2>➕ بطولة جديدة</h2><div class="form">
         <div class="field"><label>العنوان</label><input id="cTitle" placeholder="بطولة السلوتات"></div>
