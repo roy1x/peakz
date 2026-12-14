@@ -51,7 +51,7 @@
         <div class="field"><label>الرسائل</label><input id="eM" type="number" min="0" value="${lv.msgs || 0}"></div>
         <div class="field"><label>ساعات التواجد</label><input id="eH" type="number" min="0" step="0.1" value="${Math.round(((lv.mins || 0) / 60) * 10) / 10}"></div></div>
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" id="eSave">حفظ اللفل</button><button class="btn danger small" id="eReset">تصفير اللفل</button></div>
-      <p class="hint" style="text-align:start;margin-top:8px">لما تغيّر المستوى بيتحدّث الـXP لأقل نقطة بهاد المستوى، ولما تغيّر الـXP بيتحدّث المستوى. الرسائل والساعات بتأثر على بادجات الشات والتواجد.</p></div>
+      </div>
     <div class="panel"><h3 style="margin-bottom:10px">بادجات يدوية</h3>
       <div class="bdgs" id="abL">${Object.entries(ab).map(([k, b]) => `<div class="bdg t${b.t || 1} ok"><span>${esc(b.n)}</span><button class="btn ghost small" data-rm="${esc(k)}" style="padding:0 7px;margin-inline-start:4px">×</button></div>`).join("") || '<div class="hint">ما في بادجات يدوية</div>'}</div>
       <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><div class="field" style="margin:0;flex:1;min-width:160px"><input id="abN" maxlength="24" placeholder="اسم البادج (مثلاً: مساهم)"></div>

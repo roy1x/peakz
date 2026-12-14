@@ -49,7 +49,7 @@
         <button class="btn primary" data-guess="${hid}">${my ? "حدّث تخمينك" : "خمّن"}</button></div>`;
     return `<div class="gbox"><div class="gtop"><b>تخمينك</b>${open ? `<span class="badge open">التخمين مفتوح</span>${timer}` : `<span class="badge">مقفول</span>`}</div>
       ${my ? `<div class="mine">تخمينك الحالي: <b>${M(my.value, h.currency)}</b></div>` : ""}${body}
-      <div class="hint">خمّن إجمالي ربح كل البونصات بعد التفتيح. تقدر تعدّل تخمينك لين ينقفل.</div></div>`;
+      <div class="hint">خمّن إجمالي أرباح البونصات. تقدر تغيّر توقعك قبل إغلاق التخمين.</div></div>`;
   }
 
   function table(hid, h, S) {

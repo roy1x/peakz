@@ -76,7 +76,7 @@
       <div class="rtp-grid rtp-grid-even">
         <section class="panel rtp-panel">
           <h2>${L('مكافآت المستويات', 'Level rewards')}</h2>
-          <p>${L('بحسب الإعلان، تعادل مكافآت المستويات ثلاثة أضعاف مكافآت المواقع الأخرى.', 'The announcement describes level rewards as three times those on other sites.')}</p>
+          <p>${L('تعادل مكافآت المستويات ثلاثة أضعاف مكافآت المواقع الأخرى.', 'Level rewards are three times those on other sites.')}</p>
           <dl class="rtp-metrics">
             <div><dt>${L('مكافأة أول مستوى', 'First-level reward')}</dt><dd>${amount(100)}</dd></div>
             <div><dt>${L('الويجر المطلوب لأول مستوى', 'Wager required for the first level')}</dt><dd>${amount(10000)}</dd></div>
@@ -99,7 +99,6 @@
     const missing = `<span aria-label="${L('غير مذكور', 'Not listed')}">—</span>`;
     return `<section class="rtp-hero rtp-level-hero">
         <div><span class="rtp-wordmark" dir="ltr">RTP<span>.BET</span></span><h1>${L('مستويات المكافآت', 'Reward levels')}</h1>
-        <p>${L('النقاط المطلوبة ومكافآت كل مستوى.', 'Points required and rewards for each level.')}</p>
         <div class="rtp-actions"><a class="btn ghost" href="${pageHref('offers.html')}" data-page-link="offers">${L('العودة إلى العروض', 'Back to offers')}</a></div></div>
       </section>
       <section class="panel rtp-panel rtp-level-panel">

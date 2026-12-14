@@ -47,11 +47,10 @@
 
       <div class="panel"><h2>🟢 المسابقات الجارية / بانتظار السحب</h2><div class="alist" id="active"></div></div>
       <div class="panel"><h2>📜 المنتهية</h2><div class="alist" id="done"></div></div>
-      <dialog class="extend-dialog" id="extendDraw" aria-labelledby="extendTitle" aria-describedby="extendHint">
+      <dialog class="extend-dialog" id="extendDraw" aria-labelledby="extendTitle">
         <form id="extendForm">
           <h2 id="extendTitle">تمديد وقت المسابقة</h2>
           <p id="extendName" dir="auto" translate="no"></p>
-          <p id="extendHint" class="hint">تُضاف الدقائق للوقت المتبقي. إذا انتهى الوقت، يبدأ العد من الآن.</p>
           <div class="field"><label for="extendMinutes">الدقائق الإضافية</label><input id="extendMinutes" type="number" inputmode="numeric" min="1" step="1" required autofocus></div>
           <p id="extendStatus" class="hint" role="status"></p>
           <div class="row"><button class="btn primary small" id="extendSave" type="submit">إضافة الوقت</button><button class="btn ghost small" id="extendCancel" type="button">إلغاء</button></div>

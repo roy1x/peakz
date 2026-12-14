@@ -42,8 +42,7 @@
         <div class="hx-stats">${stat("مسابقات (آخر 60)", num(gids.length))}${stat("متوسط المشاركين بالمسابقة", num(avg(gRows)))}${stat("متوسط التخمينات بالهانت", num(avg(hRows)))}${stat("مشاركة من الموقع / الشات", num(site) + " / " + num(chat))}</div>
         <div class="panel"><h2>أكثر الفعاليات تفاعلاً</h2>${top.length ? bars(top.map((r) => [r.t, r.n])) : '<div class="hint">ما في بيانات بعد</div>'}</div>
         <div class="panel"><h2>آخر دخول للمستخدمين (14 يوم)</h2>${bars(days)}</div>
-        <div class="panel"><h2>توزيع المستويات</h2>${bars(dist)}</div>
-        <p class="hint" style="text-align:start">"المسجلين الجدد" بيبدأ يعدّ من تاريخ هالتحديث. الأرقام محسوبة من آخر 60 مسابقة و40 هانت.</p>`;
+        <div class="panel"><h2>توزيع المستويات</h2>${bars(dist)}</div>`;
     } catch (e) { console.error(e); root.innerHTML = TABS + '<div class="empty">فشل التحميل — تأكد من قواعد Firebase</div>'; }
   }
 })();

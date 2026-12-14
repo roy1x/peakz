@@ -57,7 +57,7 @@
           <button class="btn ghost small" id="csRm">إزالة التخصيص</button></div>
         <div class="field"><label>نبذة قصيرة (حتى 80 حرف)</label><input id="csBio" maxlength="80" placeholder="اكتب شي عنك..." autocomplete="off"></div>
         <div style="margin-top:12px"><button class="btn primary" id="csSave">حفظ</button></div>
-        <p class="hint" style="text-align:start;margin-top:12px">اسمك وبادجاتك من كيك (OG وVIP وغيرها) بتظهر دايماً جنب اسمك وما بتتغير. الصور بتنقص بحجمها تلقائياً. ممنوع المحتوى المسيء، والإدارة بتحذف أي صورة مخالفة.</p></div>
+      </div>
       <section class="panel participation" id="myParticipation"></section>
       <div class="panel" id="lvPanel"><h2>مستواي</h2><div class="hint" id="lvBox">جاري التحميل...</div></div>
       <div class="panel" id="bdPanel"><h2>بادجاتي <small id="bdCount"></small></h2><div id="bdBox" class="bdgs"></div>

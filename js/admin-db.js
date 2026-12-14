@@ -246,7 +246,6 @@
       <div class="panel"><h2>🔌 ربط شات كيك والبوت</h2>
         <p class="hint" style="text-align:start;margin-bottom:12px;font-size:14px"><span class="dot" id="dot"></span> <span id="chatState">جاري الفحص...</span></p>
         <div class="row"><button class="btn primary" id="crConnect">ربط الشات (للستريمر)</button></div>
-        <p class="hint" style="margin-top:10px;text-align:start">الستريمر يضغط الزر مرة وحدة بحسابه على كيك ويسمح للتطبيق. بعدها كلمة الشات بتنحسب تلقائياً 24/7 بدون ما تفتحوا هذي الصفحة.</p>
       </div>
 
       <div class="panel"><h2>🤖 أوامر البوت</h2>
@@ -267,7 +266,6 @@
           <div class="field"><label>&nbsp;</label><button class="btn primary" id="tSave" style="width:100%">إضافة رسالة</button></div>
         </div>
         <div class="alist" id="tList" style="margin-top:12px"></div>
-        <p class="hint" style="text-align:start;margin-top:10px">الرسائل بتنرسل بس لما يكون البث شغّال، وكل رسالة بتتكرر حسب وقتها. البوت بيفحص كل دقيقة، فالدقة بحدود دقيقة.</p>
       </div>
 
       <div class="panel"><h2>📣 تنبيهات الديسكورد</h2>
@@ -280,7 +278,6 @@
         </div>
         <div class="row" style="gap:12px;align-items:center"><label class="row" style="gap:8px">منشن: <select id="nt_ping"><option value="">بدون منشن</option><option value="here">@here</option><option value="everyone">@everyone</option></select></label>
           <button class="btn primary small" id="ntTest">إرسال رسالة تجربة</button></div>
-        <p class="hint" style="margin-top:10px;text-align:start">التنبيه بيوصل لقناة الديسكورد اللي عملت لها Webhook. تنبيه بدء البث بيتفحص كل دقيقة.</p>
       </div>
 
       <div class="panel"><h2>📜 سجل نشاط الأدمن</h2>
@@ -291,7 +288,6 @@
           <button class="btn ghost small" type="button" id="auditOlder" disabled><span>الأقدم</span> <span class="audit-arrow" aria-hidden="true">←</span></button>
         </div>
         <p class="hint" id="auditStatus" role="status"></p>
-        <p class="hint" style="text-align:start;margin-top:10px">الكتابات المتكررة على نفس الشي خلال 30 ثانية بتنسجّل مرة وحدة.</p>
       </div>
 
       <div class="panel"><h2>👥 المستخدمين <small id="uCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>

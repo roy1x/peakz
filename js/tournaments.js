@@ -50,7 +50,7 @@
     else if (App.verified === false) act = `<a class="btn primary" href="profile.html">وثّق حسابك أولاً</a>`;
     else act = `<button class="btn primary" data-join="${tid}">ادخل البطولة</button>`;
     return `<div class="gbox"><div class="gtop"><b>التسجيل بالبطولة (${t.max} لاعب)</b>${open ? `<span class="badge open">مفتوح</span><span class="gtimer" data-end="${g.endsAt}">${fmt(g.endsAt - App.now())}</span>` : `<span class="badge">انتهى</span>`}</div>
-      <div class="hint">${n} مسجّل · الدخول من الموقع أو بكتابة الكلمة <b>${esc(g.keyword || t.keyword || "")}</b> بشات كيك. بعد ما ينتهي الوقت بنسحب ${t.max} لاعب عشوائياً وبنوزعهم بالشجرة.</div>
+      <div class="hint">${n} مسجّل · الدخول من الموقع أو بكتابة الكلمة <b>${esc(g.keyword || t.keyword || "")}</b> في شات كيك. بعد انتهاء التسجيل، نختار بالقرعة حتى ${t.max} لاعبًا ونحدّد مواجهات الجولة الأولى.</div>
       <div class="row" style="margin-top:10px">${act}</div></div>`;
   }
 

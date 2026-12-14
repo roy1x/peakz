@@ -27,7 +27,6 @@
         <div class="arow" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="ainfo"><b>السلوت كول</b> <span style="color:var(--muted)" id="onTxt"></span></div><div class="row"><button class="btn small" id="onBtn"></button></div></div>
         <div class="arow" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="ainfo"><b>كولات متعددة لكل شخص</b> <span style="color:var(--muted)" id="mTxt"></span></div><div class="row"><button class="btn small" id="mBtn"></button></div></div>
         <div class="arow" id="maxRow" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="ainfo"><b>الحد الأقصى لكل شخص</b> <span style="color:var(--muted)">عدد الكولات اللي بيقدر يحطها بنفس الوقت</span></div><div class="row"><div class="field" style="margin:0;width:90px"><input id="maxN" type="number" min="1" max="20"></div><button class="btn ghost small" id="maxSave">حفظ</button></div></div>
-        <div class="hint">أمر الشات: <span dir="ltr" style="unicode-bidi:isolate"><b>!sr</b></span> متبوعاً باسم اللعبة — البوت بيرد عليه بتأكيد الحفظ. لما تقفل السلوت كول البوت بيقول إنه مقفول.</div>
       </div>
       <div class="panel"><h2>➕ إضافة كول يدوياً</h2><div class="form">
         <div class="field"><label>اسم المشاهد</label><input id="mUser" maxlength="30" autocomplete="off"></div>
