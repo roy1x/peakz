@@ -140,6 +140,14 @@
       ".read": true,
       ".write": "auth.token.admin === true"
     },
+    "rtpUsernames": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && newData.exists() && (auth.token.admin === true || (auth.uid === $uid && !data.exists() && root.child('verified').child($uid).child('ok').val() === true && root.child('bans').child($uid).child('active').val() !== true))",
+        ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/^[^ ](.*[^ ])?$/)"
+      }
+    },
     "payouts": {
       ".read": "auth.token.admin === true",
       ".write": "auth.token.admin === true"
