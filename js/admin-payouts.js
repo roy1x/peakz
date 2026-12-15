@@ -1,90 +1,225 @@
-// أدمن عناوين الاستلام: كل مستخدمي الموقع + يوزره بالموقع الجديد + لحد 4 عناوين + زر تحقق من المطابقة الحرفية
+// عناوين الاستلام للأدمن. يوزر RTP.BET مستقل عن عناوين الدفع.
 (function () {
   const { db, esc } = App, root = document.getElementById("root"), MAX = 4, SHOW = 80;
   App.shell("giveaways");
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
-  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-payouts.html")}`;
+  const tabs = () => `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-payouts.html")}`;
   const norm = (s) => String(s || "").trim().toLowerCase();
-  let users = {}, pay = {}, q = "", started = false, isAdmin = false;
+  let users = {}, pay = {}, rtp = {}, query = "", adminUid, stop, rtpReady = false;
 
-  App.onUser((u) => {
-    isAdmin = !!(u && u.admin);
-    if (!u) { root.innerHTML = TABS + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="lg">${L("تسجيل الدخول", "Sign in")}</button></div></div>`; const b = document.getElementById("lg"); if (b) b.onclick = () => App.login(); }
-    else if (!u.admin) root.innerHTML = `<div class="empty"><div>${L("حسابك مو أدمن: ", "Not an admin account: ")}${esc(u.name)}</div></div>`;
-    else { build(); if (!started) { started = true; start(); } }
+  App.onUser((user) => {
+    const uid = user?.admin ? user.uid : null;
+    if (uid && uid === adminUid) return;
+    stop?.();
+    stop = null;
+    adminUid = uid;
+    users = {};
+    pay = {};
+    rtp = {};
+    rtpReady = false;
+    query = "";
+    if (!user) {
+      root.innerHTML = tabs() + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="lg">${L("تسجيل الدخول", "Sign in")}</button></div></div>`;
+      document.getElementById("lg").onclick = () => App.login();
+    } else if (!uid) {
+      root.innerHTML = `<div class="empty">${L("حسابك مو أدمن: ", "Not an admin account: ")}${esc(user.name)}</div>`;
+    } else {
+      build();
+      stop = start(uid);
+    }
   });
-  window.addEventListener("langchange", () => { if (isAdmin) { build(); paint(); } });
+  window.addEventListener("langchange", () => { if (adminUid) { build(); paint(); } });
 
-  const addrs = (uid) => { const a = (pay[uid] && pay[uid].addrs) || []; return (Array.isArray(a) ? a : Object.values(a)).filter(Boolean); };
-  // يلاقي أصحاب نفس العنوان حرفياً (بدون اعتبار حالة الأحرف)، ويستثني uid اللي بنعدله
-  function owners(addr, exceptUid) {
-    const k = norm(addr), out = [];
-    if (!k) return out;
-    Object.keys(pay).forEach((uid) => { if (uid !== exceptUid && addrs(uid).some((a) => norm(a) === k)) out.push(uid); });
-    return out;
+  const addrs = (uid) => Object.values(pay[uid]?.addrs || {}).filter(Boolean);
+  const username = (uid) => rtp[uid] || pay[uid]?.site || "";
+  const nm = (uid) => users[uid]?.name || uid;
+  const who = (uid) => `<b>${esc(nm(uid))}</b>${username(uid) ? ` <small dir="ltr">(${esc(username(uid))})</small>` : ""}`;
+  function owners(address, exceptUid) {
+    const key = norm(address);
+    return key ? Object.keys(pay).filter((uid) => uid !== exceptUid && addrs(uid).some((a) => norm(a) === key)) : [];
   }
-  const nm = (uid) => (users[uid] && users[uid].name) || uid;
-  const who = (uid) => `<b>${esc(nm(uid))}</b>${pay[uid] && pay[uid].site ? ` <small dir="ltr">(${esc(pay[uid].site)})</small>` : ""}`;
 
   function build() {
-    root.innerHTML = TABS + `
-      <div class="panel" style="margin-bottom:14px"><b>${L("تحقق من المطابقة", "Match check")}</b>
-        <div class="msg" style="text-align:start">${L("اكتب عنوان وبيتأكد إذا نفس العنوان بالضبط مسجّل عند أي مستخدم.", "Enter an address to see if the exact same address is saved for any user.")}</div>
-        <div class="row" style="gap:10px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:240px;margin:0"><input id="chk" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${L("العنوان", "Address")}"></div>
+    root.innerHTML = tabs() + `
+      <section class="panel" aria-labelledby="matchTitle"><h2 id="matchTitle">${L("تحقق من المطابقة", "Match check")}</h2>
+        <div class="payout-toolbar"><div class="field"><input id="chk" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${L("العنوان", "Address")}" aria-label="${L("عنوان للمطابقة", "Address to match")}"></div>
         <button class="btn primary" id="chkBtn">${L("تحقق من المطابقة", "Check match")}</button></div>
-        <div id="chkRes" style="margin-top:12px"></div></div>
-      <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><b>${L("المستخدمين", "Users")}</b>
-        <div class="field" style="margin:0;min-width:340px;flex:1;max-width:460px"><input id="srch" autocomplete="off" placeholder="${L("ابحث بالاسم أو اليوزر أو العنوان", "Search by name, username or address")}" value="${esc(q)}"></div></div>
-        <div class="msg" id="cnt" style="text-align:start"></div>
-        <div class="utable-wrap"><table class="utable"><thead><tr><th>${L("كيك", "Kick")}</th><th>${L("يوزر", "Username")}</th><th>${L("عناوين الاستلام (حد أقصى 4)", "Payout addresses (max 4)")}</th></tr></thead><tbody id="body"></tbody></table></div></div>`;
+        <div class="msg" id="chkRes" role="status" hidden></div></section>
+      <section class="panel" aria-labelledby="payoutUsers"><div class="payout-toolbar"><h2 id="payoutUsers">${L("المستخدمين", "Users")}</h2>
+        <div class="field"><input id="srch" autocomplete="off" placeholder="${L("ابحث بالاسم أو اليوزر أو العنوان", "Search by name, username or address")}" aria-label="${L("بحث", "Search")}" value="${esc(query)}"></div></div>
+        <p class="hint" id="rtpRulesStatus" role="status" hidden></p>
+        <p class="hint" id="cnt"></p><div class="payout-list" id="body"></div></section>`;
     document.getElementById("chkBtn").onclick = check;
-    document.getElementById("chk").onkeydown = (e) => { if (e.key === "Enter") check(); };
-    document.getElementById("srch").oninput = (e) => { q = e.target.value; paint(true); };
+    document.getElementById("chk").onkeydown = (event) => { if (event.key === "Enter") check(); };
+    document.getElementById("srch").oninput = (event) => { query = event.target.value; paint(); };
   }
 
   function check() {
-    const v = document.getElementById("chk").value.trim(), out = document.getElementById("chkRes");
-    if (!v) { out.innerHTML = `<div class="msg">${L("اكتب عنوان أولاً", "Enter an address first")}</div>`; return; }
-    const o = owners(v);
-    out.innerHTML = o.length
-      ? `<div class="msg err" style="text-align:start"><b>${L("مطابق: العنوان موجود مسبقاً عند", "Match: this address is already saved for")}</b><div style="margin-top:6px;display:grid;gap:4px">${o.map((u) => `<div>${who(u)}</div>`).join("")}</div></div>`
-      : `<div class="msg ok" style="text-align:start"><b>${L("ما في تطابق: العنوان جديد", "No match: new address")}</b></div>`;
+    const value = document.getElementById("chk").value.trim(), out = document.getElementById("chkRes");
+    out.hidden = false;
+    if (!value) { out.textContent = L("اكتب عنوان أولاً", "Enter an address first"); return; }
+    const found = owners(value);
+    out.innerHTML = found.length
+      ? `<b>${L("مطابق: العنوان موجود مسبقاً عند", "Match: this address is already saved for")}</b> ${found.map(who).join("، ")}`
+      : L("ما في تطابق: العنوان جديد", "No match: new address");
   }
 
-  async function save(uid, site, list) {
-    const clean = [], seen = new Set();
-    list.forEach((a) => { const t = a.trim(); if (t && !seen.has(norm(t))) { seen.add(norm(t)); clean.push(t); } });
-    const s = site.trim().slice(0, 60), data = s || clean.length ? { site: s, addrs: clean.slice(0, MAX), updatedAt: firebase.database.ServerValue.TIMESTAMP } : null;
-    try { await db.ref("payouts/" + uid).set(data); App.toast(L("تم الحفظ", "Saved")); } catch (e) { console.error(e); App.toast(L("فشل الحفظ", "Save failed")); }
-  }
-
-  function paint(force) {
-    const body = document.getElementById("body"); if (!body) return;
-    if (!force && body.contains(document.activeElement)) return;      // ما نعيد الرسم وهو عم يكتب
-    const k = norm(q);
-    const all = Object.keys(users).map((uid) => ({ uid, name: users[uid].name || uid })).sort((a, b) => (addrs(b.uid).length > 0) - (addrs(a.uid).length > 0) || a.name.localeCompare(b.name));
-    const list = all.filter((r) => !k || [r.name, (pay[r.uid] || {}).site, ...addrs(r.uid)].some((x) => norm(x).includes(k)));
-    document.getElementById("cnt").textContent = L(`${list.length} مستخدم` + (list.length > SHOW ? ` (بعرض أول ${SHOW}، استعمل البحث)` : ""), `${list.length} users` + (list.length > SHOW ? ` (showing first ${SHOW}, use search)` : ""));
-    body.innerHTML = list.slice(0, SHOW).map((r) => {
-      const a = addrs(r.uid), n = Math.min(MAX, Math.max(a.length, 1));
-      const ins = Array.from({ length: n }, (_, i) => `<input class="pa" dir="ltr" spellcheck="false" maxlength="120" value="${esc(a[i] || "")}" placeholder="${L("عنوان", "Address")} ${i + 1}" style="width:100%;margin-bottom:6px">`).join("");
-      return `<tr data-u="${esc(r.uid)}"><td>${esc(r.name)}</td><td><input class="ps" dir="ltr" maxlength="60" value="${esc((pay[r.uid] || {}).site || "")}" placeholder="${L("اليوزر", "Username")}" style="min-width:150px"></td>
-        <td><div class="pw">${ins}</div><div class="pdup" style="color:#ff8a8a;font-size:13px"></div>${a.length >= 1 && a.length < MAX ? `<button class="btn ghost small padd">${L("إضافة عنوان", "Add address")}</button>` : ""}</td></tr>`;
-    }).join("") || `<tr><td colspan="3" class="empty">${L("ما في نتائج", "No results")}</td></tr>`;
-    body.querySelectorAll("tr[data-u]").forEach((tr) => {
-      const uid = tr.dataset.u, dupEl = tr.querySelector(".pdup");
-      const vals = () => [...tr.querySelectorAll(".pa")].map((i) => i.value);
-      const warn = () => { const d = []; vals().forEach((a) => owners(a, uid).forEach((o) => { if (!d.includes(o)) d.push(o); })); dupEl.textContent = d.length ? L("مكرر عند: ", "Duplicate with: ") + d.map(nm).join("، ") : ""; return d.length; };
-      const commit = () => { const w = warn(); if (w) App.toast(L("تنبيه: العنوان موجود عند شخص ثاني", "Warning: address exists for another user")); save(uid, tr.querySelector(".ps").value, vals()); };
-      tr.querySelectorAll("input").forEach((i) => { i.onchange = commit; });
-      const add = tr.querySelector(".padd");
-      if (add) add.onclick = () => { const w = tr.querySelector(".pw"), c = w.querySelectorAll(".pa").length; if (c >= MAX) return; const i = document.createElement("input"); i.className = "pa"; i.dir = "ltr"; i.maxLength = 120; i.placeholder = L("عنوان", "Address") + " " + (c + 1); i.style.cssText = "width:100%;margin-bottom:6px"; i.onchange = commit; w.appendChild(i); i.focus(); if (c + 1 >= MAX) add.remove(); };
-      warn();
+  function updateUsernameFields() {
+    document.querySelectorAll("#body [data-uid]").forEach((row) => {
+      const field = row.querySelector(".ps"), button = row.querySelector(".p-save-user");
+      if (field.dataset.dirty !== "true") field.value = username(row.dataset.uid);
+      field.disabled = button.disabled = !rtpReady || field.dataset.saving === "true";
     });
   }
 
-  function start() {
-    db.ref("users").on("value", (s) => { users = s.val() || {}; paint(); });
-    db.ref("payouts").on("value", (s) => { pay = s.val() || {}; paint(); });
+  function updateRows() {
+    const body = document.getElementById("body");
+    if (body?.contains(document.activeElement) || body?.querySelector('[data-dirty="true"]')) updateUsernameFields();
+    else paint();
+  }
+
+  function paint() {
+    const body = document.getElementById("body");
+    if (!body || !adminUid) return;
+    const key = norm(query);
+    const ids = Object.keys(users).filter((uid) =>
+      !key || [nm(uid), uid, username(uid), ...addrs(uid)].some((value) => norm(value).includes(key))
+    ).sort((a, b) => Number(addrs(b).length > 0) - Number(addrs(a).length > 0) || nm(a).localeCompare(nm(b)));
+    document.getElementById("cnt").textContent = L(
+      `${ids.length} مستخدم` + (ids.length > SHOW ? ` (بعرض أول ${SHOW}، استعمل البحث)` : ""),
+      `${ids.length} users` + (ids.length > SHOW ? ` (showing first ${SHOW}, use search)` : "")
+    );
+    body.innerHTML = ids.slice(0, SHOW).map((uid, index) => `
+      <article class="payout-row" data-uid="${esc(uid)}">
+        <div><span class="payout-label" dir="ltr">Kick</span><strong><bdi>${esc(nm(uid))}</bdi></strong></div>
+        <div><form class="p-user-form">
+          <label class="payout-label" for="rtp-${index}">${L("يوزر", "Username")} <bdi>RTP.BET</bdi></label>
+          <input class="ps" id="rtp-${index}" dir="ltr" maxlength="60" value="${esc(username(uid))}" placeholder="${L("اسم المستخدم", "Username")}" autocomplete="off" spellcheck="false" required>
+          <div class="payout-actions"><button class="btn primary small p-save-user">${L("حفظ اليوزر", "Save username")}</button></div>
+        </form></div>
+        <div><form class="p-address-form" aria-labelledby="p-address-${index}">
+          <span class="payout-label" id="p-address-${index}">${L("عناوين الاستلام (حد أقصى 4)", "Payout addresses (max 4)")}</span>
+          <div class="payout-fields"></div>
+          <p class="payout-warning" role="status" hidden></p>
+          <div class="payout-actions"><button class="btn ghost small p-add" type="button">${L("إضافة عنوان", "Add address")}</button>
+            <button class="btn primary small p-save-address">${L("حفظ العناوين", "Save addresses")}</button></div>
+        </form></div>
+      </article>`).join("") || `<div class="empty">${L("ما في نتائج", "No results")}</div>`;
+    body.querySelectorAll("[data-uid]").forEach(bindRow);
+    updateUsernameFields();
+  }
+
+  function bindRow(row) {
+    const uid = row.dataset.uid, field = row.querySelector(".ps"), fields = row.querySelector(".payout-fields");
+    const warning = row.querySelector(".payout-warning"), add = row.querySelector(".p-add");
+    const saveUsername = row.querySelector(".p-save-user"), saveAddresses = row.querySelector(".p-save-address");
+    const saved = addrs(uid).slice(0, MAX);
+
+    function addField(value = "") {
+      const input = document.createElement("input");
+      input.dir = "ltr";
+      input.spellcheck = false;
+      input.autocomplete = "off";
+      input.maxLength = 120;
+      input.placeholder = L("عنوان", "Address") + " " + (fields.childElementCount + 1);
+      input.setAttribute("aria-label", input.placeholder);
+      input.value = value;
+      fields.append(input);
+      add.disabled = fields.childElementCount >= MAX || saveAddresses.disabled;
+      return input;
+    }
+
+    const values = () => Array.from(fields.querySelectorAll("input"), (input) => input.value.trim()).filter(Boolean);
+    function warn() {
+      const duplicates = [...new Set(values().flatMap((value) => owners(value, uid)))];
+      warning.hidden = !duplicates.length;
+      warning.textContent = duplicates.length ? L("مكرر عند: ", "Duplicate with: ") + duplicates.map(nm).join("، ") : "";
+    }
+
+    for (const value of saved.length ? saved : [""]) addField(value);
+    warn();
+    add.onclick = () => {
+      if (fields.childElementCount < MAX) addField().focus();
+    };
+    fields.oninput = () => { fields.dataset.dirty = "true"; warn(); };
+    field.oninput = () => { field.dataset.dirty = "true"; field.setCustomValidity(""); };
+
+    row.querySelector(".p-user-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const value = field.value.trim();
+      if (!adminUid || !rtpReady || saveUsername.disabled) return;
+      if (!value) {
+        field.setCustomValidity(L("أدخل اسم المستخدم.", "Enter a username."));
+        field.reportValidity();
+        return;
+      }
+      field.dataset.saving = "true";
+      field.disabled = saveUsername.disabled = true;
+      try {
+        await db.ref("rtpUsernames/" + uid).set(value);
+        if (!row.isConnected) return;
+        field.value = value;
+        field.dataset.dirty = "false";
+        App.toast(L("تم حفظ اليوزر", "Username saved"));
+      } catch {
+        if (row.isConnected) App.toast(L("تعذّر حفظ اليوزر", "Could not save username"));
+      } finally {
+        delete field.dataset.saving;
+        field.disabled = saveUsername.disabled = !rtpReady;
+      }
+    };
+
+    row.querySelector(".p-address-form").onsubmit = async (event) => {
+      event.preventDefault();
+      if (!adminUid || saveAddresses.disabled) return;
+      const clean = [], seen = new Set();
+      for (const value of values()) {
+        const key = norm(value);
+        if (!seen.has(key)) { seen.add(key); clean.push(value); }
+      }
+      saveAddresses.disabled = add.disabled = true;
+      fields.querySelectorAll("input").forEach((input) => { input.disabled = true; });
+      try {
+        // تحديث العناوين وحدها يحافظ على اليوزر القديم وأي حقول إدارية أخرى.
+        await db.ref("payouts/" + uid).update({ addrs: clean.length ? clean : null, updatedAt: firebase.database.ServerValue.TIMESTAMP });
+        if (!row.isConnected) return;
+        fields.replaceChildren();
+        for (const value of clean.length ? clean : [""]) addField(value);
+        fields.dataset.dirty = "false";
+        warn();
+        App.toast(L("تم حفظ العناوين", "Addresses saved"));
+      } catch {
+        if (row.isConnected) App.toast(L("تعذّر حفظ العناوين", "Could not save addresses"));
+      } finally {
+        saveAddresses.disabled = false;
+        add.disabled = fields.childElementCount >= MAX;
+        fields.querySelectorAll("input").forEach((input) => { input.disabled = false; });
+      }
+    };
+  }
+
+  function start(uid) {
+    const userRef = db.ref("users"), payRef = db.ref("payouts"), rtpRef = db.ref("rtpUsernames");
+    const readUsers = userRef.on("value", (s) => { if (adminUid === uid) { users = s.val() || {}; updateRows(); } });
+    const readPay = payRef.on("value", (s) => { if (adminUid === uid) { pay = s.val() || {}; updateRows(); } });
+    const readRtp = rtpRef.on("value", (s) => {
+      if (adminUid !== uid) return;
+      rtp = s.val() || {};
+      rtpReady = true;
+      document.getElementById("rtpRulesStatus").hidden = true;
+      updateRows();
+    }, () => {
+      if (adminUid !== uid) return;
+      rtpReady = false;
+      const status = document.getElementById("rtpRulesStatus");
+      status.textContent = L("ربط RTP.BET بحاجة لقواعد Firebase المحدّثة.", "RTP.BET linking requires the updated Firebase rules.");
+      status.hidden = false;
+      updateUsernameFields();
+    });
+    return () => {
+      userRef.off("value", readUsers);
+      payRef.off("value", readPay);
+      rtpRef.off("value", readRtp);
+    };
   }
 })();

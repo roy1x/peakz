@@ -1,9 +1,10 @@
-// الملف الشخصي: ربط ديسكورد (توثيق بالرول) + يوزر ستيك + عنوان USDT (BSC)
+// الملف الشخصي: التخصيص، توثيق ديسكورد، وربط اسم المستخدم في RTP.BET
 (function () {
   const { db, esc, C } = App;
   App.shell("");
   const root = document.getElementById("root");
-  let prof = null, ver = null, profileUid, stopProfile;
+  const $ = (id) => document.getElementById(id);
+  let prof = null, ver = null, rtpUsername, rtpReadError, profileUid, stopProfile;
 
   const MSG = {
     ok: "تم التوثيق بنجاح",
@@ -31,6 +32,8 @@
     profileUid = uid;
     prof = null;
     ver = null;
+    rtpUsername = undefined;
+    rtpReadError = false;
     if (!uid) {
       root.innerHTML = `<div class="empty"><div>سجّل دخولك بكيك لتشوف ملفك وتوثّق حسابك</div><div class="center"><button class="btn primary" id="l">تسجيل الدخول بكيك</button></div></div>`;
       document.getElementById("l").onclick = () => App.login("profile.html");
@@ -47,32 +50,113 @@
   }
 
   function start(uid) {
+    const { name, avatar } = App.user;
     root.innerHTML = `
-      <h1 class="plain">ملفي الشخصي</h1>
-      <div class="panel" id="csPanel"><h2>تخصيص البروفايل <a class="btn ghost small" id="csView" href="user.html?id=${esc(uid)}">عرض بروفايلي</a></h2>
-        <div class="csprev"><div class="ubanner" id="csBn"></div><div class="csav" id="csAv"></div></div>
-        <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap">
-          <label class="btn ghost small">تغيير الصورة<input type="file" id="csAvF" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
-          <label class="btn ghost small">تغيير البانر<input type="file" id="csBnF" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
-          <button class="btn ghost small" id="csRm">إزالة التخصيص</button></div>
-        <div class="field"><label>نبذة قصيرة (حتى 80 حرف)</label><input id="csBio" maxlength="80" placeholder="اكتب شي عنك..." autocomplete="off"></div>
-        <div style="margin-top:12px"><button class="btn primary" id="csSave">حفظ</button></div>
+      <div class="profile-title"><h1 class="plain">ملفي الشخصي</h1>
+        <button type="button" class="btn ghost small" id="csOpen">تخصيص البروفايل</button></div>
+      <section class="panel profile-hero" aria-label="ملخص الحساب">
+        <div class="profile-banner" id="profileBanner"></div>
+        <div class="profile-summary">
+          <div class="profile-identity">
+            <div class="profile-avatar">
+              ${avatar ? `<img src="${esc(avatar)}" alt="">` : `<b>${esc(name[0]?.toUpperCase() || "?")}</b>`}
+              <span id="profileLevelBadge" hidden></span>
+            </div>
+            <div class="profile-identity-text">
+              <div class="profile-name"><h2><bdi>${esc(name)}</bdi></h2><span class="profile-pill" id="profileVerification">جاري الفحص...</span></div>
+              <div class="profile-kick-id"><bdi>Kick ID · ${esc(uid.replace(/^kick_/, ""))}</bdi></div>
+              <div class="kbs" id="profileKickBadges"></div>
+              <p class="ubio" id="profileBio" dir="auto" hidden></p>
+            </div>
+          </div>
+          <div class="profile-numbers">
+            <div><small>النقاط</small><strong id="profilePoints">—</strong></div>
+            <div><small>المستوى</small><strong id="profileLevel">—</strong></div>
+          </div>
+        </div>
+        <div id="profileProgress" hidden>
+          <div class="profile-progress-label"><span>التقدم للمستوى التالي</span><bdi id="profileXp"></bdi></div>
+          <progress id="profileXpProgress" max="100" aria-label="التقدم للمستوى التالي"></progress>
+        </div>
+      </section>
+
+      <div class="profile-links">
+        <section class="panel profile-link-card" aria-labelledby="accountLinksTitle">
+          <h2 id="accountLinksTitle">الحسابات المرتبطة</h2>
+          <ul class="profile-account-list">
+            <li><img class="profile-kick-icon" src="img/kick.png" alt="">
+              <div><b dir="ltr">Kick</b><bdi>${esc(name)}</bdi></div><span class="profile-pill success">متصل</span></li>
+            <li><img class="profile-discord-icon" src="img/discord.png" alt="">
+              <div><b dir="ltr">Discord</b><bdi id="profileDiscordName"></bdi></div><span class="profile-pill" id="profileDiscordStatus">جاري الفحص...</span></li>
+          </ul>
+          <p class="hint profile-verification-hint"><span id="vText">جاري الفحص...</span></p>
+          <div class="profile-actions">
+            <button class="btn primary small" id="dLink" hidden>ربط ديسكورد</button>
+            <button class="btn ghost small" id="dRe" hidden>تحديث الحالة</button>
+            ${C.discordInvite ? `<a class="btn ghost small" href="${esc(C.discordInvite)}" target="_blank" rel="noopener">انضم للسيرفر</a>` : ""}
+          </div>
+        </section>
+
+        <section class="panel profile-link-card" aria-labelledby="rtpTitle">
+          <div class="profile-rtp-heading">
+            <span class="profile-rtp-icon" aria-hidden="true">R</span>
+            <h2 id="rtpTitle">حساب <bdi>RTP.BET</bdi></h2>
+            <span class="profile-pill" id="rtpStatus" aria-live="polite">جاري التحميل...</span>
+          </div>
+          <form class="profile-rtp-form" id="rtpForm" hidden>
+            <label for="rtpInput">اسم المستخدم على <bdi>RTP.BET</bdi></label>
+            <div class="profile-rtp-field"><input id="rtpInput" dir="ltr" maxlength="60" placeholder="ExamplePlayer" autocomplete="off" spellcheck="false" required>
+              <button type="submit" class="btn primary" id="rtpSubmit">ربط الحساب</button></div>
+            <p class="hint">يمكنك تسجيل اسم المستخدم مرة واحدة.</p>
+          </form>
+          <div class="profile-rtp-locked" id="rtpLocked" hidden>
+            <span class="profile-rtp-lock" aria-hidden="true">✓</span>
+            <div><bdi id="rtpName"></bdi><p class="hint">اسم المستخدم مثبّت. التعديل متاح للإدارة.</p></div>
+          </div>
+          <p class="hint profile-rtp-note" id="rtpNote" hidden></p>
+          <p class="hint" id="rtpError" role="status" hidden></p>
+        </section>
       </div>
+
+      <section class="panel" id="bdPanel"><h2>بادجاتي <small id="bdCount"></small></h2><div id="bdBox" class="bdgs"></div>
+        <details class="bdmore"><summary>كل البادجات</summary><div id="bdAll" class="bdgs"></div></details></section>
       <section class="panel participation" id="myParticipation"></section>
-      <div class="panel" id="lvPanel"><h2>مستواي</h2><div class="hint" id="lvBox">جاري التحميل...</div></div>
-      <div class="panel" id="bdPanel"><h2>بادجاتي <small id="bdCount"></small></h2><div id="bdBox" class="bdgs"></div>
-        <details class="bdmore"><summary>كل البادجات</summary><div id="bdAll" class="bdgs"></div></details></div>
-      <div class="panel"><h2>توثيق الحساب (ديسكورد)</h2>
-        <p class="hint" style="text-align:start;margin-bottom:12px;font-size:14px"><span class="dot" id="vDot"></span> <span id="vText">جاري الفحص...</span></p>
-        <p class="hint" style="text-align:start;margin-bottom:14px">لازم تربط حسابك بالديسكورد وتكون موثّق بسيرفرنا (عندك رول التوثيق) عشان تقدر تدخل المسابقات. <b>بعد الربط ما بتقدر تغيّره</b> (الحسابات المتعددة ممنوعة)، وأي تعديل لازم يتم عن طريق الإدارة.</p>
-        <div class="row"><button class="btn primary" id="dLink">ربط ديسكورد</button>
-          <button class="btn ghost" id="dRe">تحديث الحالة</button>
-          ${C.discordInvite ? `<a class="btn ghost" href="${esc(C.discordInvite)}" target="_blank" rel="noopener">انضم للسيرفر</a>` : ""}</div>
-      </div>
+      <section class="panel" id="lvPanel"><h2>مستواي</h2><div class="hint" id="lvBox">جاري التحميل...</div></section>
+
+      <dialog id="csPanel" class="profile-dialog" aria-labelledby="csTitle">
+        <form method="dialog">
+          <h2 id="csTitle">تخصيص البروفايل</h2>
+          <p class="hint">صورة البروفايل تُعرض من حسابك على <bdi>Kick</bdi>.</p>
+          <div class="profile-banner" id="csBn"></div>
+          <div class="profile-actions">
+            <label class="btn ghost small profile-upload">تغيير البنر<input type="file" id="csBnF" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+            <button class="btn ghost small" type="button" id="csRm">إزالة البنر</button>
+          </div>
+          <div class="field"><label for="csBio">لمحة عني (حتى 80 حرف)</label><input id="csBio" dir="auto" maxlength="80" placeholder="اكتب شي عنك..." autocomplete="off"></div>
+          <p class="hint" id="csStatus" role="status" hidden></p>
+          <div class="profile-actions">
+            <a class="btn ghost small profile-public-link" id="csView" href="user.html?id=${esc(uid)}">عرض بروفايلي</a>
+            <button class="btn ghost small" value="cancel">رجوع</button>
+            <button class="btn primary small" value="save" id="csSave">حفظ</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="rtpDialog" class="profile-dialog" aria-labelledby="rtpConfirmTitle">
+        <form method="dialog">
+          <h2 id="rtpConfirmTitle">تأكيد ربط الحساب</h2>
+          <p class="hint">بعد التأكيد، التعديل على اسم المستخدم متاح للإدارة.</p>
+          <bdi class="profile-rtp-name" id="rtpPending"></bdi>
+          <div class="profile-actions">
+            <button class="btn ghost" value="cancel" autofocus>رجوع</button>
+            <button class="btn primary" value="confirm">تأكيد الربط</button>
+          </div>
+        </form>
+      </dialog>
 `;
     document.getElementById("dLink").onclick = linkDiscord;
     document.getElementById("dRe").onclick = recheck;
     const profileRef = db.ref("profiles/" + uid), verifiedRef = db.ref("verified/" + uid);
+    const rtpRef = db.ref("rtpUsernames/" + uid);
     const unmountParticipation = App.mountParticipation(document.getElementById("myParticipation"), uid);
     const updateProfile = profileRef.on("value", (s) => {
       if (profileUid !== uid) return;
@@ -81,10 +165,21 @@
     });
     const updateVerification = verifiedRef.on("value", (s) => {
       if (profileUid !== uid) return;
-      ver = s.val();
+      ver = s.val() || {};
       paintStatus();
     });
+    const updateRtp = rtpRef.on("value", (s) => {
+      if (profileUid !== uid) return;
+      rtpUsername = s.val() || "";
+      rtpReadError = false;
+      paintRtp();
+    }, () => {
+      if (profileUid !== uid) return;
+      rtpReadError = true;
+      paintRtp();
+    });
     stopProfile = () => {
+      rtpRef.off("value", updateRtp);
       profileRef.off("value", updateProfile);
       verifiedRef.off("value", updateVerification);
       unmountParticipation();
@@ -92,35 +187,162 @@
     recheck(true);
     paintLevel(uid);
     initCos(uid);
+    initRtp(uid, rtpRef);
+    db.ref("pts/" + uid + "/p").once("value").then((s) => {
+      if (profileUid === uid) $("profilePoints").textContent = (Number(s.val()) || 0).toLocaleString("en");
+    }).catch(() => {});
   }
 
-  // تخصيص البروفايل
+  function paintRtp() {
+    const status = $("rtpStatus"), note = $("rtpNote");
+    $("rtpForm").hidden = rtpReadError || rtpUsername === undefined || !!rtpUsername || ver?.ok !== true;
+    $("rtpLocked").hidden = !rtpUsername;
+    $("rtpName").textContent = rtpUsername || "";
+    status.classList.toggle("success", !!rtpUsername);
+    let label = "جاري التحميل...", message = "";
+    if (rtpUsername) label = "مربوط";
+    else if (rtpReadError) {
+      label = "غير متاح";
+      message = "تعذّر تحميل حساب RTP.BET. جرّب تحديث الصفحة.";
+    } else if (rtpUsername !== undefined && ver !== null) {
+      label = ver?.ok === true ? "بانتظار الربط" : "يتطلب التوثيق";
+      if (ver?.ok !== true) message = "وثّق حسابك عبر Discord لتفعيل ربط RTP.BET.";
+    }
+    status.textContent = label;
+    note.textContent = message;
+    note.hidden = !message;
+    if (rtpUsername) $("rtpError").hidden = true;
+  }
+
+  function initRtp(uid, rtpRef) {
+    const form = $("rtpForm"), input = $("rtpInput"), dialog = $("rtpDialog");
+    const pending = $("rtpPending"), submit = $("rtpSubmit"), error = $("rtpError");
+    const canLink = () => profileUid === uid && ver?.ok === true && rtpUsername === "" && !rtpReadError;
+    input.oninput = () => input.setCustomValidity("");
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      if (!canLink() || submit.disabled) return;
+      const username = input.value.trim();
+      if (!username) {
+        input.setCustomValidity("أدخل اسم المستخدم.");
+        input.reportValidity();
+        return;
+      }
+      pending.textContent = username;
+      dialog.returnValue = "cancel";
+      dialog.showModal();
+    };
+    dialog.onclose = async () => {
+      if (dialog.returnValue !== "confirm" || !canLink()) return;
+      submit.disabled = true;
+      error.hidden = true;
+      try {
+        await rtpRef.set(pending.textContent);
+        if (profileUid === uid) App.toast("تم ربط حساب RTP.BET");
+      } catch {
+        if (profileUid === uid && !rtpUsername) {
+          error.textContent = "تعذّر ربط الحساب. تأكّد من التوثيق وجرّب مرة ثانية.";
+          error.hidden = false;
+        }
+      } finally {
+        submit.disabled = false;
+      }
+    };
+  }
+
   function initCos(uid) {
-    const panel = document.getElementById("csPanel"), $ = (x) => panel.querySelector("#" + x);
-    let csNew = {};
-    const paint = (cs) => {
+    const panel = $("csPanel"), banner = $("profileBanner"), bio = $("profileBio"), preview = $("csBn"), bioInput = $("csBio");
+    const upload = $("csBnF"), remove = $("csRm"), save = $("csSave"), status = $("csStatus"), open = $("csOpen");
+    const ref = db.ref("cosmetics/" + uid);
+    let current = {}, draftBanner = "", imageRevision = 0, saving = false;
+    const paintBanner = (element, value) => {
+      element.style.backgroundImage = Cos.ok(value) ? `url("${value}")` : "";
+    };
+    const paint = () => {
+      paintBanner(banner, current.banner);
+      bio.textContent = typeof current.bio === "string" ? current.bio : "";
+      bio.hidden = !bio.textContent;
+    };
+    const message = (text) => {
+      status.textContent = text;
+      status.hidden = !text;
+    };
+
+    open.disabled = true;
+    ref.once("value").then((s) => {
       if (!panel.isConnected) return;
-      cs = cs || {};
-      $("csBn").style.backgroundImage = Cos.ok(csNew.banner || cs.banner) ? `url('${csNew.banner || cs.banner}')` : "";
-      const av = Cos.ok(csNew.avatar || cs.avatar) ? csNew.avatar || cs.avatar : App.user.avatar || "";
-      $("csAv").style.backgroundImage = av ? `url('${av.replace(/'/g, "")}')` : "";
-      $("csAv").textContent = av ? "" : (App.user.name || "?")[0].toUpperCase();
-    };
-    let cur = {};
-    db.ref("cosmetics/" + uid).once("value").then((s) => { cur = s.val() || {}; if (document.activeElement !== $("csBio")) $("csBio").value = typeof cur.bio === "string" ? cur.bio : ""; paint(cur); }).catch(() => {});
-    const pick = (inp, key, dim) => ($(inp).onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      try { csNew[key] = await Cos.toDataUrl(f, dim[0], dim[1], dim[2]); paint(cur); App.toast("جاهزة، اضغط حفظ"); }
-      catch (err) { App.toast(String(err.message) === "size" ? "الصورة كبيرة، جرّب صورة ثانية" : "نوع الصورة غير مدعوم"); }
-      e.target.value = "";
+      current = s.val() || {};
+      paint();
+      open.disabled = false;
+    }).catch(() => {
+      if (!panel.isConnected) return;
+      open.disabled = false;
+      open.onclick = () => App.toast("تعذّر تحميل تخصيص البروفايل. حدّث الصفحة.");
     });
-    pick("csAvF", "avatar", Cos.AV); pick("csBnF", "banner", Cos.BN);
-    $("csSave").onclick = async () => {
-      const up = { updatedAt: firebase.database.ServerValue.TIMESTAMP }, bio = $("csBio").value.replace(/<[^>]*>/g, "").replace(/[<>"&]/g, "").trim().slice(0, Cos.BIO);
-      if (csNew.avatar) up.avatar = csNew.avatar; if (csNew.banner) up.banner = csNew.banner; up.bio = bio;
-      try { await db.ref("cosmetics/" + uid).update(up); cur = { ...cur, ...up }; csNew = {}; App.toast("تم الحفظ ✓"); } catch (e) { console.error(e); App.toast("فشل الحفظ"); }
+
+    open.onclick = () => {
+      draftBanner = Cos.ok(current.banner) ? current.banner : "";
+      bioInput.value = typeof current.bio === "string" ? current.bio : "";
+      paintBanner(preview, draftBanner);
+      message("");
+      remove.disabled = !draftBanner;
+      panel.showModal();
     };
-    $("csRm").onclick = async () => { if (!confirm("تحذف الصورة والبانر والنبذة؟")) return; try { await db.ref("cosmetics/" + uid).remove(); cur = {}; csNew = {}; $("csBio").value = ""; paint({}); App.toast("تم"); } catch (e) { App.toast("فشل"); } };
+    upload.onchange = async () => {
+      const file = upload.files[0];
+      upload.value = "";
+      if (!file) return;
+      const revision = ++imageRevision;
+      save.disabled = true;
+      message("جارٍ تجهيز الصورة...");
+      try {
+        const image = await Cos.toDataUrl(file, ...Cos.BN);
+        if (revision !== imageRevision) return;
+        draftBanner = image;
+        paintBanner(preview, draftBanner);
+        remove.disabled = false;
+        message("");
+      } catch (err) {
+        if (revision === imageRevision) message(err.message === "size" ? "الصورة كبيرة، جرّب صورة ثانية" : "نوع الصورة غير مدعوم");
+      } finally {
+        if (revision === imageRevision) save.disabled = false;
+      }
+    };
+    remove.onclick = () => {
+      ++imageRevision;
+      draftBanner = "";
+      paintBanner(preview, "");
+      message("");
+      remove.disabled = true;
+      save.disabled = false;
+    };
+    panel.oncancel = (event) => {
+      if (saving) event.preventDefault();
+    };
+    panel.onclose = () => {
+      ++imageRevision;
+      save.disabled = false;
+    };
+    panel.querySelector("form").onsubmit = async (event) => {
+      if (saving || event.submitter?.value === "save") event.preventDefault();
+      if (saving || event.submitter?.value !== "save" || save.disabled) return;
+      const value = bioInput.value.replace(/<[^>]*>/g, "").replace(/[<>"&]/g, "").trim().slice(0, Cos.BIO);
+      const update = { bio: value, updatedAt: firebase.database.ServerValue.TIMESTAMP };
+      if (draftBanner !== (current.banner || "")) update.banner = draftBanner || null;
+      saving = upload.disabled = remove.disabled = save.disabled = true;
+      try {
+        await ref.update(update);
+        current = { ...current, ...update };
+        paint();
+        panel.close();
+        if (panel.isConnected) App.toast("تم الحفظ");
+      } catch {
+        message("تعذّر حفظ التخصيص. جرّب مرة ثانية.");
+      } finally {
+        saving = upload.disabled = save.disabled = false;
+        remove.disabled = !draftBanner;
+      }
+    };
   }
 
   // اللفل والبادجات
@@ -130,6 +352,13 @@
       const [lv, st, tops] = await Promise.all([Lv.loadLevel(uid), Lv.loadStats(uid).catch(() => ({})), Lv.top(200).catch(() => [])]);
       if (!box.isConnected) return;
       const xp = lv.xp || 0, pr = Lv.progress(xp), i = xp > 0 ? tops.findIndex((x) => x.uid === uid) : -1;
+      $("profileKickBadges").innerHTML = Cos.kickBadges(lv.kb);
+      $("profileLevel").textContent = $("profileLevelBadge").textContent = pr.level.toLocaleString("en");
+      $("profileLevelBadge").hidden = false;
+      $("profileXp").textContent = pr.level >= Lv.MAX ? `${xp.toLocaleString("en")} XP` :
+        `${(xp - pr.from).toLocaleString("en")} / ${(pr.to - pr.from).toLocaleString("en")} XP`;
+      $("profileXpProgress").value = pr.pct;
+      $("profileProgress").hidden = false;
       const stats = { ...st, level: pr.level, ab: lv.ab, subMonths: lv.subMonths || 0, msgs: lv.msgs || 0, hours: Math.floor((lv.mins || 0) / 60) };
       box.className = "";
       box.innerHTML = `<div class="lvrow"><div class="lvnum"><b>${pr.level}</b><small>المستوى</small></div>
@@ -145,21 +374,26 @@
   }
 
   function paintStatus() {
-    const dot = document.getElementById("vDot"), tx = document.getElementById("vText"), link = document.getElementById("dLink"), re = document.getElementById("dRe");
-    if (!dot) return;
-    const d = prof && prof.discord;
-    const ok = !!(ver && ver.ok);
-    dot.classList.toggle("on", ok);
-    link.style.display = d ? "none" : "";                 // بعد الربط مقفول
-    link.textContent = "ربط ديسكورد";
-    re.style.display = d ? "" : "none";
-    tx.textContent = ok ? `موثّق ✓ — ديسكورد: ${d ? d.name : ""}`
-      : !d ? "غير مربوط — اربط حساب الديسكورد"
-      : ver && ver.status === "banned" ? "حسابك محظور — بتقدر تتفرّج بس."
-      : ver && ver.status === "vpn" ? "أوقف الـ VPN/البروكسي وحدّث الصفحة عشان يرجع توثيقك."
-      : ver && ver.status === "alt" ? "تم إيقاف توثيق حسابك بسبب تشابه مع حساب آخر. تواصل مع الإدارة لو هذا خطأ."
-      : ver && ver.status === "nomember" ? `مربوط (${d.name}) بس حسابك مو موجود بالسيرفر`
-      : `مربوط (${d.name}) بس ما عندك رول التوثيق`;
+    const tx = $("vText");
+    if (!tx) return;
+    const discord = prof?.discord, ok = ver?.ok === true;
+    const profileStatus = $("profileVerification"), discordStatus = $("profileDiscordStatus");
+    const discordName = discord?.username || discord?.name || "";
+    $("profileDiscordName").textContent = discordName;
+    profileStatus.classList.toggle("success", ok);
+    discordStatus.classList.toggle("success", ok);
+    profileStatus.textContent = ok ? "✓ موثّق على PEAKZ" : ver ? "غير موثّق" : "جاري الفحص...";
+    discordStatus.textContent = ok ? "موثّق" : discord ? "مربوط" : prof ? "غير مربوط" : "جاري الفحص...";
+    $("dLink").hidden = !prof || !!discord;
+    $("dRe").hidden = !discord;
+    tx.textContent = ok ? "" : !prof ? "جاري الفحص..." : !discord ? "اربط حساب الديسكورد للتوثيق."
+      : ver?.status === "banned" ? MSG.banned
+      : ver?.status === "vpn" ? MSG.vpn
+      : ver?.status === "alt" ? MSG.alt
+      : ver?.status === "nomember" ? MSG.nomember
+      : MSG.norole;
+    tx.hidden = !tx.textContent;
+    paintRtp();
   }
 
   async function linkDiscord() {
