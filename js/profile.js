@@ -1,4 +1,4 @@
-// الملف الشخصي: التخصيص، توثيق ديسكورد، وربط اسم المستخدم في RTP.BET
+// البروفايل: إدارة الحساب لصاحبه، وعرض البيانات العامة في روابط المشاركة
 (function () {
   const { db, esc, C } = App;
   App.shell("");
@@ -17,11 +17,28 @@
     locked: "حسابك مربوط بديسكورد مسبقاً، التغيير بس عن طريق الإدارة",
     denied: "ألغيت الربط", err: "صار خطأ بالربط، جرّب مرة ثانية",
   };
-  // رجوع من ديسكورد
-  const qs = new URLSearchParams(location.search), dc = qs.get("dc"), who = qs.get("who");
-  if (dc) { history.replaceState(null, "", location.pathname); setTimeout(() => App.toast((MSG[dc] || MSG.err) + (dc === "dup" && who ? " (" + who + ")" : "")), 600); }
+  const params = new URLSearchParams(location.search);
+  const publicUid = params.get("id");
+  const discordResult = params.get("dc"), discordAccount = params.get("who");
+  if (discordResult && publicUid === null) {
+    params.delete("dc");
+    params.delete("who");
+    const query = params.toString();
+    history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + location.hash);
+    const account = discordResult === "dup" && discordAccount ? " (" + discordAccount + ")" : "";
+    setTimeout(() => App.toast((MSG[discordResult] || MSG.err) + account), 600);
+  }
 
+  let publicAdmin, publicRequest = 0;
   App.onUser((u) => {
+    if (publicUid !== null) {
+      const admin = u?.admin === true;
+      if (publicAdmin !== admin) {
+        publicAdmin = admin;
+        loadPublicProfile();
+      }
+      return;
+    }
     const uid = u?.uid || null;
     if (uid === profileUid) {
       if (uid) paintStatus();
@@ -38,7 +55,7 @@
       root.innerHTML = `<div class="empty"><div>سجّل دخولك بكيك لتشوف ملفك وتوثّق حسابك</div><div class="center"><button class="btn primary" id="l">تسجيل الدخول بكيك</button></div></div>`;
       document.getElementById("l").onclick = () => App.login("profile.html");
     } else {
-      start(uid);
+      start(u);
       paintStatus();
     }
   });
@@ -49,11 +66,11 @@
     return r.json();
   }
 
-  function start(uid) {
-    const { name, avatar } = App.user;
+  function renderProfile({ uid, name, avatar }, own, admin = false) {
+    const heading = own ? "h2" : "h1";
     root.innerHTML = `
-      <div class="profile-title"><h1 class="plain">ملفي الشخصي</h1>
-        <button type="button" class="btn ghost small" id="csOpen">تخصيص البروفايل</button></div>
+      ${own ? `<div class="profile-title"><h1 class="plain">بروفايلي</h1>
+        <button type="button" class="btn ghost small" id="csOpen">تخصيص البروفايل</button></div>` : ""}
       <section class="panel profile-hero" aria-label="ملخص الحساب">
         <div class="profile-banner" id="profileBanner"></div>
         <div class="profile-summary">
@@ -63,7 +80,7 @@
               <span id="profileLevelBadge" hidden></span>
             </div>
             <div class="profile-identity-text">
-              <div class="profile-name"><h2><bdi>${esc(name)}</bdi></h2><span class="profile-pill" id="profileVerification">جاري الفحص...</span></div>
+              <div class="profile-name"><${heading}><bdi>${esc(name)}</bdi></${heading}>${own ? '<span class="profile-pill" id="profileVerification">جاري الفحص...</span>' : ""}</div>
               <div class="profile-kick-id"><bdi>Kick ID · ${esc(uid.replace(/^kick_/, ""))}</bdi></div>
               <div class="kbs" id="profileKickBadges"></div>
               <p class="ubio" id="profileBio" dir="auto" hidden></p>
@@ -80,7 +97,12 @@
         </div>
       </section>
 
-      <div class="profile-links">
+      ${admin && !own ? `<div class="profile-public-tools profile-actions">
+        <a class="btn ghost small" href="admin-profiles.html?id=${encodeURIComponent(uid)}">تعديل البروفايل</a>
+        <button type="button" class="btn ghost small" data-cosmetic="banner">حذف البانر</button>
+        <button type="button" class="btn ghost small" data-cosmetic="bio">حذف النبذة</button>
+      </div>` : ""}
+      ${own ? `<div class="profile-links">
         <section class="panel profile-link-card" aria-labelledby="accountLinksTitle">
           <h2 id="accountLinksTitle">الحسابات المرتبطة</h2>
           <ul class="profile-account-list">
@@ -116,14 +138,14 @@
           <p class="hint profile-rtp-note" id="rtpNote" hidden></p>
           <p class="hint" id="rtpError" role="status" hidden></p>
         </section>
-      </div>
+      </div>` : ""}
 
-      <section class="panel" id="bdPanel"><h2>بادجاتي <small id="bdCount"></small></h2><div id="bdBox" class="bdgs"></div>
-        <details class="bdmore"><summary>كل البادجات</summary><div id="bdAll" class="bdgs"></div></details></section>
-      <section class="panel participation" id="myParticipation"></section>
-      <section class="panel" id="lvPanel"><h2>مستواي</h2><div class="hint" id="lvBox">جاري التحميل...</div></section>
+      <section class="panel" id="bdPanel"><h2>${own ? "بادجاتي" : "البادجات"} <small id="bdCount"></small></h2><div id="bdBox" class="bdgs"></div>
+        ${own ? '<details class="bdmore"><summary>كل البادجات</summary><div id="bdAll" class="bdgs"></div></details>' : ""}</section>
+      ${own ? '<section class="panel participation" id="myParticipation"></section>' : ""}
+      <section class="panel" id="lvPanel"><h2>${own ? "مستواي" : "المستوى"}</h2><div class="hint" id="lvBox">جاري التحميل...</div></section>
 
-      <dialog id="csPanel" class="profile-dialog" aria-labelledby="csTitle">
+      ${own ? `<dialog id="csPanel" class="profile-dialog" aria-labelledby="csTitle">
         <form method="dialog">
           <h2 id="csTitle">تخصيص البروفايل</h2>
           <p class="hint">صورة البروفايل تُعرض من حسابك على <bdi>Kick</bdi>.</p>
@@ -135,7 +157,7 @@
           <div class="field"><label for="csBio">لمحة عني (حتى 80 حرف)</label><input id="csBio" dir="auto" maxlength="80" placeholder="اكتب شي عنك..." autocomplete="off"></div>
           <p class="hint" id="csStatus" role="status" hidden></p>
           <div class="profile-actions">
-            <a class="btn ghost small profile-public-link" id="csView" href="user.html?id=${esc(uid)}">عرض بروفايلي</a>
+            <a class="btn ghost small profile-public-link" id="csView" href="profile.html?id=${encodeURIComponent(uid)}" data-page-link="user">عرض بروفايلي</a>
             <button class="btn ghost small" value="cancel">رجوع</button>
             <button class="btn primary small" value="save" id="csSave">حفظ</button>
           </div>
@@ -152,7 +174,15 @@
           </div>
         </form>
       </dialog>
+` : ""}
 `;
+    App.syncPageLinks(root);
+    loadPoints(uid);
+  }
+
+  function start(user) {
+    const { uid } = user;
+    renderProfile(user, true);
     document.getElementById("dLink").onclick = linkDiscord;
     document.getElementById("dRe").onclick = recheck;
     const profileRef = db.ref("profiles/" + uid), verifiedRef = db.ref("verified/" + uid);
@@ -188,9 +218,57 @@
     paintLevel(uid);
     initCos(uid);
     initRtp(uid, rtpRef);
-    db.ref("pts/" + uid + "/p").once("value").then((s) => {
-      if (profileUid === uid) $("profilePoints").textContent = (Number(s.val()) || 0).toLocaleString("en");
+  }
+
+  function loadPoints(uid) {
+    const points = $("profilePoints");
+    db.ref("pts/" + uid + "/p").once("value").then((snapshot) => {
+      if (points.isConnected) points.textContent = (Number(snapshot.val()) || 0).toLocaleString("en");
     }).catch(() => {});
+  }
+
+  async function loadPublicProfile() {
+    if (!/^kick_\d+$/.test(publicUid)) {
+      root.innerHTML = '<div class="empty">بروفايل غير موجود</div>';
+      return;
+    }
+
+    const request = ++publicRequest;
+    root.querySelector(".profile-public-tools")?.remove();
+    const read = (path) => db.ref(path + "/" + publicUid).once("value").then((snapshot) => snapshot.val()).catch(() => null);
+    try {
+      const [user, level, cosmetics] = await Promise.all([
+        read("users"), Lv.loadLevel(publicUid), read("cosmetics"),
+      ]);
+      if (request !== publicRequest) return;
+      if (!user && !level.xp) {
+        root.innerHTML = '<div class="empty">بروفايل غير موجود</div>';
+        return;
+      }
+      const name = user?.name || level.name || publicUid;
+      renderProfile({ uid: publicUid, name, avatar: user?.avatar }, false, publicAdmin);
+      document.title = name;
+      paintCosmetics(cosmetics || {});
+      paintLevel(publicUid, level);
+
+      const tools = root.querySelector(".profile-public-tools");
+      tools?.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-cosmetic]");
+        if (!button || App.user?.admin !== true || !confirm("تأكيد الحذف؟")) return;
+        button.disabled = true;
+        try {
+          await db.ref("cosmetics/" + publicUid + "/" + button.dataset.cosmetic).remove();
+          App.toast("تم الحذف");
+          if (request === publicRequest) loadPublicProfile();
+        } catch {
+          if (request === publicRequest) App.toast("فشل الحذف");
+        } finally {
+          button.disabled = false;
+        }
+      });
+    } catch {
+      if (request === publicRequest) root.innerHTML = '<div class="empty">تعذّر تحميل البروفايل</div>';
+    }
   }
 
   function paintRtp() {
@@ -250,19 +328,22 @@
     };
   }
 
+  function paintBanner(element, value) {
+    element.style.backgroundImage = Cos.ok(value) ? `url("${value}")` : "";
+  }
+
+  function paintCosmetics(cosmetics) {
+    paintBanner($("profileBanner"), cosmetics.banner);
+    const bio = $("profileBio");
+    bio.textContent = typeof cosmetics.bio === "string" ? cosmetics.bio : "";
+    bio.hidden = !bio.textContent;
+  }
+
   function initCos(uid) {
-    const panel = $("csPanel"), banner = $("profileBanner"), bio = $("profileBio"), preview = $("csBn"), bioInput = $("csBio");
+    const panel = $("csPanel"), preview = $("csBn"), bioInput = $("csBio");
     const upload = $("csBnF"), remove = $("csRm"), save = $("csSave"), status = $("csStatus"), open = $("csOpen");
     const ref = db.ref("cosmetics/" + uid);
     let current = {}, draftBanner = "", imageRevision = 0, saving = false;
-    const paintBanner = (element, value) => {
-      element.style.backgroundImage = Cos.ok(value) ? `url("${value}")` : "";
-    };
-    const paint = () => {
-      paintBanner(banner, current.banner);
-      bio.textContent = typeof current.bio === "string" ? current.bio : "";
-      bio.hidden = !bio.textContent;
-    };
     const message = (text) => {
       status.textContent = text;
       status.hidden = !text;
@@ -272,7 +353,7 @@
     ref.once("value").then((s) => {
       if (!panel.isConnected) return;
       current = s.val() || {};
-      paint();
+      paintCosmetics(current);
       open.disabled = false;
     }).catch(() => {
       if (!panel.isConnected) return;
@@ -333,7 +414,7 @@
       try {
         await ref.update(update);
         current = { ...current, ...update };
-        paint();
+        paintCosmetics(current);
         panel.close();
         if (panel.isConnected) App.toast("تم الحفظ");
       } catch {
@@ -346,10 +427,10 @@
   }
 
   // اللفل والبادجات
-  async function paintLevel(uid) {
+  async function paintLevel(uid, loadedLevel) {
     const box = document.getElementById("lvBox");
     try {
-      const [lv, st, tops] = await Promise.all([Lv.loadLevel(uid), Lv.loadStats(uid).catch(() => ({})), Lv.top(200).catch(() => [])]);
+      const [lv, st, tops] = await Promise.all([loadedLevel ?? Lv.loadLevel(uid), Lv.loadStats(uid).catch(() => ({})), Lv.top(200).catch(() => [])]);
       if (!box.isConnected) return;
       const xp = lv.xp || 0, pr = Lv.progress(xp), i = xp > 0 ? tops.findIndex((x) => x.uid === uid) : -1;
       $("profileKickBadges").innerHTML = Cos.kickBadges(lv.kb);
@@ -365,11 +446,12 @@
         <div class="lvmain"><div class="lvtop"><span>${xp.toLocaleString("en")} XP</span><span class="m">${pr.level >= Lv.MAX ? "المستوى الأقصى" : "باقي " + pr.left.toLocaleString("en") + " للمستوى " + (pr.level + 1)}</span></div>
           <div class="bar"><i style="width:${pr.pct}%"></i></div>
           <div class="lvstats"><span>الرتبة <b>${i >= 0 ? `<span dir="ltr" style="unicode-bidi:isolate">#${i + 1}</span>` : "—"}</b></span><span>الرسائل <b>${stats.msgs.toLocaleString("en")}</b></span><span>ساعات التواجد <b>${stats.hours}</b></span><span>الاشتراك <b>${stats.subMonths ? stats.subMonths + " شهر" : "—"}</b></span></div></div></div>
-        <p class="hint" style="text-align:start;margin-top:12px">النقاط من الرسائل بالبث، وتواجدك أثناء البث، واشتراكك بالقناة (كل شهر اشتراك بيرفعك). الأوامر بالشات <span dir="ltr" style="unicode-bidi:isolate">!level &nbsp;·&nbsp; !top</span></p>`;
+        ${loadedLevel ? "" : '<p class="hint" style="text-align:start;margin-top:12px">النقاط من الرسائل بالبث، وتواجدك أثناء البث، واشتراكك بالقناة (كل شهر اشتراك بيرفعك). الأوامر بالشات <span dir="ltr" style="unicode-bidi:isolate">!level &nbsp;·&nbsp; !top</span></p>'}`;
       const all = Lv.badges(stats), got = all.filter((b) => b.ok);
       document.getElementById("bdCount").innerHTML = `<span dir="ltr" style="unicode-bidi:isolate">${got.length} / ${all.length}</span>`;
       document.getElementById("bdBox").innerHTML = got.length ? Lv.html(got, esc) : '<div class="hint">لسا ما عندك بادجات — شارك وخمّن وتفاعل بالبث</div>';
-      document.getElementById("bdAll").innerHTML = Lv.html(all.filter((b) => !b.ok), esc);
+      const locked = $("bdAll");
+      if (locked) locked.innerHTML = Lv.html(all.filter((b) => !b.ok), esc);
     } catch (e) { console.error(e); box.textContent = "تعذّر تحميل المستوى"; }
   }
 

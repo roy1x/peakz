@@ -231,8 +231,8 @@
     stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
     offers: ["offers.html", "gift", "العروض", "offers"],
     "rtp-levels": ["rtp-levels.html", "trophy", "مستويات المكافآت"],
-    profile: ["profile.html", "gear", "ملفي الشخصي"],
-    user: ["user.html", "user", "البروفايل العام"],
+    profile: ["profile.html", "user", "بروفايلي"],
+    user: ["profile.html", "user", "البروفايل العام"],
     faq: ["faq.html", "chat", "الأسئلة الشائعة"],
     legal: ["legal.html", "user", "الخصوصية والشروط"],
   };
@@ -280,7 +280,9 @@
 
   function initPageVisibility() {
     const pathname = location.pathname.replace(/\/+$/, "").split("/").pop() || "index";
-    const key = Object.keys(PAGES).find((id) => PAGES[id][0] === pathname.replace(/\.html$/, "") + ".html");
+    const file = pathname.replace(/\.html$/, "") + ".html";
+    const publicProfile = file === "user.html" || (file === "profile.html" && new URLSearchParams(location.search).has("id"));
+    const key = publicProfile ? "user" : Object.keys(PAGES).find((id) => PAGES[id][0] === file);
     const main = key ? document.querySelector("main") : null;
     let notice, retry, heading;
     if (main) {
@@ -458,9 +460,8 @@
     box.innerHTML = `<div class="uwrap">
         <button type="button" class="userchip ${verLabel(u) === "غير موثّق" ? "unv" : ""}" id="uchip" aria-haspopup="true" aria-expanded="false">${av}<div class="un"><b>${esc(u.name)}</b><small>${u.admin ? "أدمن · " : ""}${verLabel(u)}</small></div>${NI.chev}</button>
         <div class="umenu" id="umenu" hidden>
-          <a href="user.html?id=${esc(u.uid)}" class="uitem" data-page-link="user">${NI.user}<span>بروفايلي</span></a>
+          <a href="profile.html" class="uitem" data-page-link="profile">${NI.user}<span>بروفايلي</span></a>
           <a href="#support" class="uitem" onclick="event.preventDefault();window.openSupport&&openSupport()">${NI.chat}<span>الدعم الفني</span></a>
-          <a href="profile.html" class="uitem" data-page-link="profile">${NI.gear}<span>الإعدادات</span></a>
           ${u.admin ? `<a href="admin.html" class="uitem">${NI.grid}<span>لوحة التحكم</span></a><a href="admin-pages.html" class="uitem">${NI.gear}<span>إدارة الصفحات</span></a>` : ""}
           <div class="usep"></div>
           <button type="button" class="uitem out" id="logoutBtn">${NI.out}<span>تسجيل الخروج</span></button>
