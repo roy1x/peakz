@@ -5,7 +5,10 @@
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
   const tabs = () => `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-payouts.html")}`;
   const norm = (s) => String(s || "").trim().toLowerCase();
-  let users = {}, pay = {}, rtp = {}, query = "", adminUid, stop, rtpReady = false;
+  const rows = new Map();
+  let users = {}, pay = {}, rtp = {}, addressOwners = new Map();
+  let query = "", adminUid, stop, rtpReady = false, withoutDataLimit = SHOW;
+  let usersLoaded = false, payoutsLoaded = false, usernamesLoaded = false, loadFailed = false;
 
   App.onUser((user) => {
     const uid = user?.admin ? user.uid : null;
@@ -16,7 +19,10 @@
     users = {};
     pay = {};
     rtp = {};
-    rtpReady = false;
+    addressOwners.clear();
+    rows.clear();
+    rtpReady = usersLoaded = payoutsLoaded = usernamesLoaded = loadFailed = false;
+    withoutDataLimit = SHOW;
     query = "";
     if (!user) {
       root.innerHTML = tabs() + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="lg">${L("تسجيل الدخول", "Sign in")}</button></div></div>`;
@@ -28,18 +34,30 @@
       stop = start(uid);
     }
   });
-  window.addEventListener("langchange", () => { if (adminUid) { build(); paint(); } });
+  window.addEventListener("langchange", () => { if (adminUid) build(); });
 
-  const addrs = (uid) => Object.values(pay[uid]?.addrs || {}).filter(Boolean);
-  const username = (uid) => rtp[uid] || pay[uid]?.site || "";
+  const addrs = (uid) => Object.values(pay[uid]?.addrs || {})
+    .filter((value) => typeof value === "string" && value.trim());
+  const username = (uid) => String(rtp[uid] || "").trim() || String(pay[uid]?.site || "").trim();
   const nm = (uid) => users[uid]?.name || uid;
   const who = (uid) => `<b>${esc(nm(uid))}</b>${username(uid) ? ` <small dir="ltr">(${esc(username(uid))})</small>` : ""}`;
+  function indexAddresses() {
+    addressOwners = new Map();
+    for (const uid of Object.keys(pay)) {
+      for (const address of addrs(uid)) {
+        const key = norm(address);
+        if (!addressOwners.has(key)) addressOwners.set(key, new Set());
+        addressOwners.get(key).add(uid);
+      }
+    }
+  }
+
   function owners(address, exceptUid) {
-    const key = norm(address);
-    return key ? Object.keys(pay).filter((uid) => uid !== exceptUid && addrs(uid).some((a) => norm(a) === key)) : [];
+    return Array.from(addressOwners.get(norm(address)) || []).filter((uid) => uid !== exceptUid);
   }
 
   function build() {
+    rows.clear();
     root.innerHTML = tabs() + `
       <section class="panel" aria-labelledby="matchTitle"><h2 id="matchTitle">${L("تحقق من المطابقة", "Match check")}</h2>
         <div class="payout-toolbar"><div class="field"><input id="chk" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${L("العنوان", "Address")}" aria-label="${L("عنوان للمطابقة", "Address to match")}"></div>
@@ -48,10 +66,33 @@
       <section class="panel" aria-labelledby="payoutUsers"><div class="payout-toolbar"><h2 id="payoutUsers">${L("المستخدمين", "Users")}</h2>
         <div class="field"><input id="srch" autocomplete="off" placeholder="${L("ابحث بالاسم أو اليوزر أو العنوان", "Search by name, username or address")}" aria-label="${L("بحث", "Search")}" value="${esc(query)}"></div></div>
         <p class="hint" id="rtpRulesStatus" role="status" hidden></p>
-        <p class="hint" id="cnt"></p><div class="payout-list" id="body"></div></section>`;
+        <p class="hint" id="cnt" role="status"></p>
+        <div class="payout-list" id="body">
+          <section aria-labelledby="withAddressLabel" hidden>
+            <h3 class="payout-label" id="withAddressLabel"></h3><div class="payout-list" id="withAddress"></div>
+          </section>
+          <section aria-labelledby="withUsernameLabel" hidden>
+            <h3 class="payout-label" id="withUsernameLabel"></h3><div class="payout-list" id="withUsername"></div>
+          </section>
+          <section aria-labelledby="withoutDataLabel" hidden>
+            <h3 class="payout-label" id="withoutDataLabel"></h3><div class="payout-list" id="withoutData"></div>
+          </section>
+          <div class="empty" id="noPayoutResults" hidden>${L("ما في نتائج", "No results")}</div>
+        </div>
+        <div id="payoutMoreArea" hidden><div class="payout-actions"><button type="button" class="btn ghost small" id="payoutMore">${L("عرض المزيد", "Show more")}</button></div></div>
+      </section>`;
     document.getElementById("chkBtn").onclick = check;
     document.getElementById("chk").onkeydown = (event) => { if (event.key === "Enter") check(); };
-    document.getElementById("srch").oninput = (event) => { query = event.target.value; paint(); };
+    document.getElementById("srch").oninput = (event) => {
+      query = event.target.value;
+      withoutDataLimit = SHOW;
+      paint();
+    };
+    document.getElementById("payoutMore").onclick = () => {
+      withoutDataLimit += SHOW;
+      paint();
+    };
+    paint();
   }
 
   function check() {
@@ -64,56 +105,93 @@
       : L("ما في تطابق: العنوان جديد", "No match: new address");
   }
 
-  function updateUsernameFields() {
-    document.querySelectorAll("#body [data-uid]").forEach((row) => {
-      const field = row.querySelector(".ps"), button = row.querySelector(".p-save-user");
-      if (field.dataset.dirty !== "true") field.value = username(row.dataset.uid);
-      field.disabled = button.disabled = !rtpReady || field.dataset.saving === "true";
-    });
-  }
-
-  function updateRows() {
-    const body = document.getElementById("body");
-    if (body?.contains(document.activeElement) || body?.querySelector('[data-dirty="true"]')) updateUsernameFields();
-    else paint();
-  }
-
   function paint() {
     const body = document.getElementById("body");
     if (!body || !adminUid) return;
-    const key = norm(query);
-    const ids = Object.keys(users).filter((uid) =>
-      !key || [nm(uid), uid, username(uid), ...addrs(uid)].some((value) => norm(value).includes(key))
-    ).sort((a, b) => Number(addrs(b).length > 0) - Number(addrs(a).length > 0) || nm(a).localeCompare(nm(b)));
-    document.getElementById("cnt").textContent = L(
-      `${ids.length} مستخدم` + (ids.length > SHOW ? ` (بعرض أول ${SHOW}، استعمل البحث)` : ""),
-      `${ids.length} users` + (ids.length > SHOW ? ` (showing first ${SHOW}, use search)` : "")
-    );
-    body.innerHTML = ids.slice(0, SHOW).map((uid, index) => `
-      <article class="payout-row" data-uid="${esc(uid)}">
-        <div><span class="payout-label" dir="ltr">Kick</span><strong><bdi>${esc(nm(uid))}</bdi></strong></div>
+    const count = document.getElementById("cnt");
+    if (!usersLoaded || !payoutsLoaded || !usernamesLoaded) {
+      count.textContent = loadFailed
+        ? L("تعذّر تحميل بيانات الاستلام.", "Could not load payout details.")
+        : L("جاري تحميل المستخدمين…", "Loading users…");
+      return;
+    }
+
+    const key = norm(query), withAddress = [], withUsername = [], withoutData = [];
+    for (const uid of Object.keys(users)) {
+      const addresses = addrs(uid), name = nm(uid), rtpName = username(uid);
+      if (key && ![name, uid, rtpName, ...addresses].some((value) => norm(value).includes(key))) continue;
+      const group = addresses.length ? withAddress : rtpName ? withUsername : withoutData;
+      group.push({ uid, name, hasUsername: Boolean(rtpName) });
+    }
+    const alphabetical = (a, b) => a.name.localeCompare(b.name) || a.uid.localeCompare(b.uid);
+    withAddress.sort((a, b) => Number(b.hasUsername) - Number(a.hasUsername) || alphabetical(a, b));
+    withUsername.sort(alphabetical);
+    withoutData.sort(alphabetical);
+
+    const groups = [
+      ["withAddress", L("عندهم عنوان استلام", "With a payout address"), withAddress, withAddress.length],
+      ["withUsername", L("عندهم يوزر RTP.BET فقط", "With an RTP.BET username only"), withUsername, withUsername.length],
+      ["withoutData", L("بدون بيانات استلام", "Without payout details"), withoutData.slice(0, withoutDataLimit), withoutData.length],
+    ];
+    const total = withAddress.length + withUsername.length + withoutData.length;
+    count.textContent = L(`${total} مستخدم`, `${total} users`);
+    document.getElementById("noPayoutResults").hidden = total !== 0;
+    document.getElementById("payoutMoreArea").hidden = withoutData.length <= withoutDataLimit;
+
+    // إعادة ترتيب العناصر الموجودة تحافظ على الحقول التي بدأ الأدمن بتعديلها.
+    const active = document.activeElement;
+    const visible = new Set(groups.flatMap(([, , list]) => list.map(({ uid }) => uid)));
+    for (const [uid, entry] of rows) {
+      if (visible.has(uid)) continue;
+      entry.row.remove();
+      if (!users[uid] || !entry.row.querySelector('[data-dirty="true"], [data-saving="true"]')) rows.delete(uid);
+    }
+    for (const [id, label, list, size] of groups) {
+      const group = document.getElementById(id);
+      group.parentElement.hidden = size === 0;
+      document.getElementById(id + "Label").textContent = `${label} (${size})`;
+      let cursor = group.firstElementChild;
+      for (const { uid } of list) {
+        const entry = rows.get(uid) || createRow(uid);
+        if (entry.row === cursor) cursor = cursor.nextElementSibling;
+        else group.insertBefore(entry.row, cursor);
+        entry.sync();
+      }
+    }
+    if (body.contains(active) && active !== document.activeElement) active.focus({ preventScroll: true });
+  }
+
+  function createRow(uid) {
+    const row = document.createElement("article");
+    const fieldId = encodeURIComponent(uid);
+    row.className = "payout-row";
+    row.dataset.uid = uid;
+    row.innerHTML = `
+        <div><span class="payout-label" dir="ltr">Kick</span><strong><bdi class="p-kick-name"></bdi></strong></div>
         <div><form class="p-user-form">
-          <label class="payout-label" for="rtp-${index}">${L("يوزر", "Username")} <bdi>RTP.BET</bdi></label>
-          <input class="ps" id="rtp-${index}" dir="ltr" maxlength="60" value="${esc(username(uid))}" placeholder="${L("اسم المستخدم", "Username")}" autocomplete="off" spellcheck="false" required>
+          <label class="payout-label" for="rtp-${fieldId}">${L("يوزر", "Username")} <bdi>RTP.BET</bdi></label>
+          <input class="ps" id="rtp-${fieldId}" dir="ltr" maxlength="60" placeholder="${L("اسم المستخدم", "Username")}" autocomplete="off" spellcheck="false" required>
           <div class="payout-actions"><button class="btn primary small p-save-user">${L("حفظ اليوزر", "Save username")}</button></div>
         </form></div>
-        <div><form class="p-address-form" aria-labelledby="p-address-${index}">
-          <span class="payout-label" id="p-address-${index}">${L("عناوين الاستلام (حد أقصى 4)", "Payout addresses (max 4)")}</span>
+        <div><form class="p-address-form" aria-labelledby="p-address-${fieldId}">
+          <span class="payout-label" id="p-address-${fieldId}">${L("عناوين الاستلام (حد أقصى 4)", "Payout addresses (max 4)")}</span>
           <div class="payout-fields"></div>
           <p class="payout-warning" role="status" hidden></p>
           <div class="payout-actions"><button class="btn ghost small p-add" type="button">${L("إضافة عنوان", "Add address")}</button>
             <button class="btn primary small p-save-address">${L("حفظ العناوين", "Save addresses")}</button></div>
         </form></div>
-      </article>`).join("") || `<div class="empty">${L("ما في نتائج", "No results")}</div>`;
-    body.querySelectorAll("[data-uid]").forEach(bindRow);
-    updateUsernameFields();
+    `;
+    const entry = { row, sync: bindRow(row) };
+    rows.set(uid, entry);
+    return entry;
   }
 
   function bindRow(row) {
     const uid = row.dataset.uid, field = row.querySelector(".ps"), fields = row.querySelector(".payout-fields");
     const warning = row.querySelector(".payout-warning"), add = row.querySelector(".p-add");
     const saveUsername = row.querySelector(".p-save-user"), saveAddresses = row.querySelector(".p-save-address");
-    const saved = addrs(uid).slice(0, MAX);
+    const kickName = row.querySelector(".p-kick-name");
+    let displayedAddresses;
 
     function addField(value = "") {
       const input = document.createElement("input");
@@ -136,10 +214,16 @@
       warning.textContent = duplicates.length ? L("مكرر عند: ", "Duplicate with: ") + duplicates.map(nm).join("، ") : "";
     }
 
-    for (const value of saved.length ? saved : [""]) addField(value);
-    warn();
+    function showAddresses(addresses) {
+      displayedAddresses = addresses;
+      fields.replaceChildren();
+      for (const value of addresses.length ? addresses : [""]) addField(value);
+    }
+
     add.onclick = () => {
-      if (fields.childElementCount < MAX) addField().focus();
+      if (fields.childElementCount >= MAX) return;
+      fields.dataset.dirty = "true";
+      addField().focus();
     };
     fields.oninput = () => { fields.dataset.dirty = "true"; warn(); };
     field.oninput = () => { field.dataset.dirty = "true"; field.setCustomValidity(""); };
@@ -157,15 +241,15 @@
       field.disabled = saveUsername.disabled = true;
       try {
         await db.ref("rtpUsernames/" + uid).set(value);
-        if (!row.isConnected) return;
         field.value = value;
-        field.dataset.dirty = "false";
-        App.toast(L("تم حفظ اليوزر", "Username saved"));
+        delete field.dataset.dirty;
+        if (row.isConnected) App.toast(L("تم حفظ اليوزر", "Username saved"));
       } catch {
         if (row.isConnected) App.toast(L("تعذّر حفظ اليوزر", "Could not save username"));
       } finally {
         delete field.dataset.saving;
         field.disabled = saveUsername.disabled = !rtpReady;
+        if (rows.get(uid)?.row === row) paint();
       }
     };
 
@@ -177,44 +261,72 @@
         const key = norm(value);
         if (!seen.has(key)) { seen.add(key); clean.push(value); }
       }
+      fields.dataset.saving = "true";
       saveAddresses.disabled = add.disabled = true;
       fields.querySelectorAll("input").forEach((input) => { input.disabled = true; });
       try {
         // تحديث العناوين وحدها يحافظ على اليوزر القديم وأي حقول إدارية أخرى.
         await db.ref("payouts/" + uid).update({ addrs: clean.length ? clean : null, updatedAt: firebase.database.ServerValue.TIMESTAMP });
-        if (!row.isConnected) return;
-        fields.replaceChildren();
-        for (const value of clean.length ? clean : [""]) addField(value);
-        fields.dataset.dirty = "false";
-        warn();
-        App.toast(L("تم حفظ العناوين", "Addresses saved"));
+        showAddresses(clean);
+        delete fields.dataset.dirty;
+        if (row.isConnected) App.toast(L("تم حفظ العناوين", "Addresses saved"));
       } catch {
         if (row.isConnected) App.toast(L("تعذّر حفظ العناوين", "Could not save addresses"));
       } finally {
+        delete fields.dataset.saving;
         saveAddresses.disabled = false;
         add.disabled = fields.childElementCount >= MAX;
         fields.querySelectorAll("input").forEach((input) => { input.disabled = false; });
+        if (rows.get(uid)?.row === row) paint();
       }
+    };
+
+    return () => {
+      kickName.textContent = nm(uid);
+      if (!field.dataset.dirty && !field.dataset.saving && field.value !== username(uid)) field.value = username(uid);
+      field.disabled = saveUsername.disabled = !rtpReady || field.dataset.saving === "true";
+      const saved = addrs(uid).slice(0, MAX);
+      if (!fields.dataset.dirty && !fields.dataset.saving && JSON.stringify(saved) !== JSON.stringify(displayedAddresses)) {
+        showAddresses(saved);
+      }
+      warn();
     };
   }
 
   function start(uid) {
     const userRef = db.ref("users"), payRef = db.ref("payouts"), rtpRef = db.ref("rtpUsernames");
-    const readUsers = userRef.on("value", (s) => { if (adminUid === uid) { users = s.val() || {}; updateRows(); } });
-    const readPay = payRef.on("value", (s) => { if (adminUid === uid) { pay = s.val() || {}; updateRows(); } });
+    const failed = () => {
+      if (adminUid !== uid) return;
+      loadFailed = true;
+      paint();
+    };
+    const readUsers = userRef.on("value", (s) => {
+      if (adminUid !== uid) return;
+      users = s.val() || {};
+      usersLoaded = true;
+      paint();
+    }, failed);
+    const readPay = payRef.on("value", (s) => {
+      if (adminUid !== uid) return;
+      pay = s.val() || {};
+      payoutsLoaded = true;
+      indexAddresses();
+      paint();
+    }, failed);
     const readRtp = rtpRef.on("value", (s) => {
       if (adminUid !== uid) return;
       rtp = s.val() || {};
-      rtpReady = true;
+      rtpReady = usernamesLoaded = true;
       document.getElementById("rtpRulesStatus").hidden = true;
-      updateRows();
+      paint();
     }, () => {
       if (adminUid !== uid) return;
       rtpReady = false;
+      usernamesLoaded = true;
       const status = document.getElementById("rtpRulesStatus");
       status.textContent = L("ربط RTP.BET بحاجة لقواعد Firebase المحدّثة.", "RTP.BET linking requires the updated Firebase rules.");
       status.hidden = false;
-      updateUsernameFields();
+      paint();
     });
     return () => {
       userRef.off("value", readUsers);
