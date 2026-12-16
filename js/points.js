@@ -7,8 +7,26 @@
   const CROWN = '<svg class="ccl-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l1-11-5 4-5-8-5 8-5-4z"/></svg>';
   const link = (r) => (/^kick_\d+$/.test(r.uid) ? `<a href="user.html?id=${r.uid}">${esc(r.name)}</a>` : esc(r.name));
   const ini = (r) => esc((r.name || "?")[0].toUpperCase());
+  const avatars = new Map();
+  const avatar = (row, large = false) => {
+    const src = avatars.get(row.uid);
+    return `<span class="ccl-av${large ? " big" : ""}" aria-hidden="true">${ini(row)}${src ? `<img src="${esc(src)}" alt="" decoding="async">` : ""}</span>`;
+  };
+  function loadAvatars(visibleRows) {
+    for (const { uid } of visibleRows) {
+      if (!/^kick_\d+$/.test(uid) || avatars.has(uid)) continue;
+      avatars.set(uid, null);
+      db.ref(`users/${uid}/avatar`).once("value").then((snap) => {
+        const url = snap.val();
+        if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return;
+        avatars.set(uid, url);
+        render();
+      }).catch(() => {});
+    }
+  }
   const tag = (r) => (r.sub ? `<span class="lbp-tag">${L("مشترك", "Subscriber")}</span>` : "");
   const prz = (i) => (prizes && prizes[i + 1] ? `<span class="ccl-prize">${esc(prizes[i + 1])}</span>` : "");
+  const ownMark = (r) => r.uid === me?.uid ? `<span class="lb-own-mark">${L("أنت", "You")}</span>` : "";
   let rows = [], meta = null, last = null, me = null, prizes = {};
 
   box.innerHTML = '<div class="ccl-end"><div class="ccl-cd" id="lbCd" style="direction:ltr"></div><div class="ccl-upd" id="lbYou"></div></div><div id="lbMain"></div>';
@@ -21,7 +39,7 @@
     cd.innerHTML = c(d, L("يوم", "Days")) + c(h, L("ساعة", "Hours")) + c(m, L("دقيقة", "Minutes")) + c(s, L("ثانية", "Seconds"));
   }
   function podium() {
-    const P = (r, i) => `<div class="ccl-pod p${i + 1}">${i === 0 ? CROWN : ""}<span class="ccl-av big">${ini(r)}</span><span class="ccl-rank">${i + 1}</span><div class="ccl-name">${link(r)}</div><small>${L("النقاط", "POINTS")}</small><b>${fmt(r.p)}</b>${tag(r)}${prz(i)}</div>`;
+    const P = (r, i) => `<div class="ccl-pod p${i + 1}${r.uid === me?.uid ? " me" : ""}">${i === 0 ? CROWN : ""}${avatar(r, true)}<span class="ccl-rank">${i + 1}</span><div class="ccl-name">${link(r)}</div>${ownMark(r)}<small>${L("النقاط", "POINTS")}</small><b>${fmt(r.p)}</b>${tag(r)}${prz(i)}</div>`;
     const t = rows.slice(0, 3);
     if (!t.length) return "";
     return `<div class="ccl-podium">${[1, 0, 2].filter((i) => t[i]).map((i) => P(t[i], i)).join("")}</div>`;
@@ -31,8 +49,9 @@
     tick();
     const idx = me ? rows.findIndex((r) => r.uid === me.uid) : -1;
     you.textContent = idx >= 0 ? L(`ترتيبك ${idx + 1} — ${fmt(rows[idx].p)} نقطة`, `Your rank ${idx + 1} — ${fmt(rows[idx].p)} points`) : "";
+    loadAvatars(rows.slice(0, 3).concat(idx >= 3 ? [rows[idx]] : []));
     const rest = rows.slice(3);
-    const table = rest.length ? `<div class="ccl-table">${head(L("الجائزة", "Prize"))}${rest.map((r, i) => `<div class="ccl-tr c3${me && r.uid === me.uid ? " me" : ""}"><span class="ccl-pl">${i + 4}</span><span class="ccl-us"><span class="ccl-av">${ini(r)}</span>${link(r)}${tag(r)}</span><span class="ccl-w">${fmt(r.p)}</span><span>${prz(i + 3)}</span></div>`).join("")}</div>` : "";
+    const table = rest.length ? `<div class="ccl-table">${head(L("الجائزة", "Prize"))}${rest.map((r, i) => `<div class="ccl-tr c3${me && r.uid === me.uid ? " me" : ""}"><span class="ccl-pl">${i + 4}</span><span class="ccl-us">${avatar(r)}<span class="lb-user-name">${link(r)}${ownMark(r)}${tag(r)}</span></span><span class="ccl-w">${fmt(r.p)}</span><span>${prz(i + 3)}</span></div>`).join("")}</div>` : "";
     const empty = rows.length ? "" : `<div class="panel soon"><b>${L("ما في نقاط لسا", "No points yet")}</b></div>`;
     const how = `<div class="panel lbp-how"><h2>${L("طريقة حساب النقاط", "How points are calculated")}</h2>
       <div class="rw"><span>${L("رسالة بالشات", "Chat message")}</span><b>${L("3 نقاط، مرة كل 45 ثانية", "3 points, once every 45 seconds")}</b></div>
@@ -55,6 +74,9 @@
     document.addEventListener("keydown", esc2);
     document.body.appendChild(m);
   }
+  main.addEventListener("error", (event) => {
+    if (event.target.matches?.(".ccl-av img")) event.target.remove();
+  }, true);
   db.ref("pts").orderByChild("p").limitToLast(100).on("value", (s) => {
     const v = s.val() || {};
     rows = Object.entries(v).map(([uid, x]) => ({ uid, name: x.name || uid, p: Number(x.p) || 0, sub: x.sub === true, gifts: x.gifts || 0 })).filter((r) => r.p >= 1).sort((a, b) => b.p - a.p);

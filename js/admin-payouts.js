@@ -162,12 +162,18 @@
   }
 
   function createRow(uid) {
-    const row = document.createElement("article");
+    const row = document.createElement("details");
     const fieldId = encodeURIComponent(uid);
     row.className = "payout-row";
     row.dataset.uid = uid;
     row.innerHTML = `
-        <div><span class="payout-label" dir="ltr">Kick</span><strong><bdi class="p-kick-name"></bdi></strong></div>
+      <summary class="payout-summary">
+        <span class="payout-name"><small dir="ltr">Kick</small><strong><bdi class="p-kick-name"></bdi></strong></span>
+        <span class="payout-name"><small dir="ltr">RTP.BET</small><bdi class="p-summary-user"></bdi></span>
+        <span class="p-summary-count"></span>
+        <span class="payout-chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="payout-editor">
         <div><form class="p-user-form">
           <label class="payout-label" for="rtp-${fieldId}">${L("يوزر", "Username")} <bdi>RTP.BET</bdi></label>
           <input class="ps" id="rtp-${fieldId}" dir="ltr" maxlength="60" placeholder="${L("اسم المستخدم", "Username")}" autocomplete="off" spellcheck="false" required>
@@ -180,6 +186,7 @@
           <div class="payout-actions"><button class="btn ghost small p-add" type="button">${L("إضافة عنوان", "Add address")}</button>
             <button class="btn primary small p-save-address">${L("حفظ العناوين", "Save addresses")}</button></div>
         </form></div>
+      </div>
     `;
     const entry = { row, sync: bindRow(row) };
     rows.set(uid, entry);
@@ -191,6 +198,7 @@
     const warning = row.querySelector(".payout-warning"), add = row.querySelector(".p-add");
     const saveUsername = row.querySelector(".p-save-user"), saveAddresses = row.querySelector(".p-save-address");
     const kickName = row.querySelector(".p-kick-name");
+    const summaryUser = row.querySelector(".p-summary-user"), summaryCount = row.querySelector(".p-summary-count");
     let displayedAddresses;
 
     function addField(value = "") {
@@ -282,8 +290,15 @@
     };
 
     return () => {
+      const currentUsername = username(uid), addressCount = addrs(uid).length;
       kickName.textContent = nm(uid);
-      if (!field.dataset.dirty && !field.dataset.saving && field.value !== username(uid)) field.value = username(uid);
+      summaryUser.textContent = currentUsername || "—";
+      summaryCount.dataset.saved = String(addressCount > 0);
+      summaryCount.textContent = L(
+        ["بدون عنوان", "عنوان واحد", "عنوانان"][addressCount] || addressCount + " عناوين",
+        addressCount ? addressCount + (addressCount === 1 ? " address" : " addresses") : "No address"
+      );
+      if (!field.dataset.dirty && !field.dataset.saving && field.value !== currentUsername) field.value = currentUsername;
       field.disabled = saveUsername.disabled = !rtpReady || field.dataset.saving === "true";
       const saved = addrs(uid).slice(0, MAX);
       if (!fields.dataset.dirty && !fields.dataset.saving && JSON.stringify(saved) !== JSON.stringify(displayedAddresses)) {
