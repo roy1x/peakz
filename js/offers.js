@@ -7,6 +7,7 @@
   const COMPETITION_GAMES = 'https://rtp.bet/en-US/tag/lunatic-labs';
   const COMPETITION_STANDINGS = 'https://t.me/s/betrtp_official/35';
   const COMPETITION_ANNOUNCEMENT = 'https://x.com/betRTP/status/2131487227515461795?s=20';
+  const WAGER_POINTS_ANNOUNCEMENT = 'https://t.me/betrtp_official/43';
   const competitionName = '<bdi dir="ltr">King of the Lab</bdi>';
   const CODE = 'PEAKZ9';
   const GUIDE = 'https://kick.com/peakz9/clips/clip_01M9RMGH3G4HRKMD4T7TQ8EMNY';
@@ -80,6 +81,23 @@
     </section>`;
   }
 
+  function wagerPointsOffer() {
+    return `<section class="rtp-wager" id="wager-points" aria-labelledby="wagerPointsTitle">
+      <div class="rtp-wager-content">
+        <h2 id="wagerPointsTitle"><bdi dir="ltr">1.5×</bdi> ${L('نقاط الرهان على ألعاب', 'Wager Points on')} <bdi dir="ltr">Lunatic Labs</bdi></h2>
+        <p>${L('كل لفة على الألعاب المشمولة تحتسب لك', 'Every spin on the eligible games earns')} <bdi dir="ltr">1.5×</bdi>
+          ${L('من نقاط الرهان للتقدّم إلى مستوى VIP التالي على', 'Wager Points toward your next VIP tier on')} <bdi dir="ltr">RTP.BET</bdi>.</p>
+        <ul class="rtp-wager-games" aria-label="${L('الألعاب المشمولة', 'Eligible games')}">
+          ${singleGames.map(([name]) => `<li><bdi dir="ltr">${name}</bdi></li>`).join('')}
+        </ul>
+        <p class="rtp-wager-date">${L('حتى', 'Until')} <time datetime="2026-12-31">${L('31 ديسمبر 2026', '31 December 2026')}</time>.</p>
+        <p class="rtp-wager-terms">${L('للأعمار', 'Ages')} <bdi dir="ltr">18+</bdi> ${L('وفي المناطق المسموح بها فقط.', 'and permitted jurisdictions only.')}</p>
+        <div class="rtp-actions"><a class="btn ghost small" href="${WAGER_POINTS_ANNOUNCEMENT}" target="_blank" rel="noopener">${L('إعلان العرض الرسمي', 'Official offer announcement')}</a></div>
+      </div>
+      <img class="rtp-wager-image" src="img/offer-lunatic-wager-points.jpg" alt="${L('صورة عرض نقاط الرهان من RTP.BET وLunatic Labs', 'RTP.BET and Lunatic Labs wager points offer artwork')}" width="800" height="450" loading="lazy" decoding="async">
+    </section>`;
+  }
+
   function offers() {
     const places = L(['المركز الأول', 'المركز الثاني', 'المركز الثالث', 'المركز الرابع', 'المركز الخامس'],
       ['1st place', '2nd place', '3rd place', '4th place', '5th place']);
@@ -123,6 +141,7 @@
             <h3>${label}</h3><div class="rtp-tournament-grid">${matches.map((card) => tournamentCard(card, ended)).join('')}</div></section>`;
         }).join('')}
       </section>
+      ${wagerPointsOffer()}
       <div class="rtp-grid rtp-rules-grid">
         <section class="panel rtp-panel" id="competition">
           <h3>${L('طريقة المشاركة', 'How to enter')}</h3>
