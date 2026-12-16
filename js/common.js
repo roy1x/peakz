@@ -206,6 +206,7 @@
   const NI = {
     home: svg('<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
     gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v8H5v-8M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/>'),
+    tag: svg('<path d="M4 4h8l8 8-8 8-8-8V4z"/><circle cx="8.5" cy="8.5" r="1"/>'),
     target: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
     bracket: svg('<path d="M4 5h5v5H4zM4 14h5v5H4zM15 9.5h5v5h-5zM9 7.5h2.5v9H9M11.5 12H15"/>'),
     trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
@@ -229,7 +230,7 @@
     tournaments: ["tournaments.html", "bracket", "البطولات", "tournaments", "تحدّي لاعبين بشجرة مباشرة"],
     leaderboard: ["leaderboard.html", "trophy", "ليدر بورد", "leaderboard"],
     stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
-    offers: ["offers.html", "gift", "العروض", "offers"],
+    offers: ["offers.html", "tag", "العروض", "offers"],
     "rtp-levels": ["rtp-levels.html", "trophy", "مستويات المكافآت"],
     profile: ["profile.html", "user", "بروفايلي"],
     user: ["profile.html", "user", "البروفايل العام"],
@@ -395,13 +396,13 @@
     // شريط سفلي بالجوال
     if (!document.getElementById("mbar")) {
       const m = document.createElement("nav"); m.id = "mbar"; m.className = "mbar";
-      const mobilePages = ["home", "giveaways", "bonus", "tournaments", "leaderboard"];
+      const mobilePages = ["home", "giveaways", "bonus", "offers", "leaderboard"];
       const mobileLink = (key) => {
         const [href, icon, label] = PAGES[key];
         const current = key === active ? ' class="active" aria-current="page"' : "";
         return `<a href="${href}" data-page-link="${key}"${current}>${NI[icon]}<span>${key === "bonus" ? "هانت" : label}</span></a>`;
       };
-      const extraPages = ["offers", "stats"];
+      const extraPages = ["tournaments", "stats"];
       m.dataset.pageGroup = [...mobilePages, ...extraPages].join(" ");
       m.innerHTML = mobilePages.map(mobileLink).join("") +
         `<div class="mbar-more" data-page-group="${extraPages.join(" ")}"><button type="button"${extraPages.includes(active) ? ' class="active"' : ""} aria-expanded="false" aria-controls="mbarMore">${NI.more}<span>المزيد</span></button>` +
@@ -437,7 +438,13 @@
     }
     renderUserBox();
     App.syncPageLinks();
-    if (!/overlay|admin-support/.test(location.pathname) && !window.__spwLoad) { window.__spwLoad = 1; const sc = document.createElement("script"); sc.src = "js/support-widget.js"; document.body.appendChild(sc); }
+    if (te && !document.getElementById("notificationScript")) {
+      const script = document.createElement("script");
+      script.id = "notificationScript";
+      script.src = "js/notifications.js?v=site-features";
+      document.head.appendChild(script);
+    }
+    if (!/overlay|admin-support/.test(location.pathname) && !window.__spwLoad) { window.__spwLoad = 1; const sc = document.createElement("script"); sc.src = "js/support-widget.js?v=site-features"; document.body.appendChild(sc); }
   };
 
   // حالة التوثيق بالشريط: قبل ما توصل القيمة الحقيقية من Firebase نعرض آخر قيمة معروفة (أو لا شيء) بدل ما نومض "غير موثّق"

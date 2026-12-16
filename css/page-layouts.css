@@ -120,3 +120,26 @@
   .payout-summary { gap: 5px; padding-inline: 9px; }
   .payout-editor { grid-template-columns: 1fr; }
 }
+
+/* Filters, round history and tournament availability */
+.payout-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-block: 12px 7px; }
+.payout-filters .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.payout-filters .btn[aria-pressed="true"] { color: #edf6ff; border-color: #6596df; background: #203f6f; }
+.payout-filter-count { min-width: 20px; padding: 1px 5px; border-radius: 999px; color: #d2e5ff; background: #162b4b; text-align: center; font-variant-numeric: tabular-nums; }
+
+.lb-archive { margin-top: 18px; }
+.lb-archive[hidden] { display: none; }
+.lb-archive-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.lb-archive-head h2 { margin: 0; }
+.lb-archive-head label { display: grid; gap: 4px; min-width: min(190px, 100%); color: var(--muted); font-size: 12px; }
+.lb-archive-head select { width: 100%; padding: 7px 9px; border: 1px solid #42608d; border-radius: 9px; background: #111f38; color: #e3efff; font: inherit; font-size: 14px; }
+#lbOlder { margin-top: 11px; }
+
+.rtp-offer-group { margin-block: 12px 18px; }
+.rtp-offer-group > h3 { margin-bottom: 9px; color: #c5d9f5; font-size: 16px; }
+.rtp-card-title { display: grid; justify-items: start; gap: 6px; }
+.rtp-card-title h3 { min-height: 0; }
+.rtp-offer-status { display: inline-block; padding: 2px 7px; border: 1px solid #3a7263; border-radius: 999px; color: #b6f6db; background: #1b3e37; font-weight: 700; font-size: 11px; }
+.rtp-offer-status[data-ended="true"] { color: #d3dceb; border-color: #4e5b74; background: #2a3245; }
+.rtp-offer-group[data-offer-group="ended"] .rtp-tournament { border-color: #455475; }
+.rtp-offer-group[data-offer-group="ended"] .rtp-tournament-prize { color: #c7d9f3; }

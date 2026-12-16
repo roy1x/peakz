@@ -3,15 +3,20 @@
   const { db, esc, C } = App;
   App.shell("giveaways");
 
-  let tab = "current";
+  let tab = "current", linkedHash = location.hash;
   let all = {};                 // giveaways
   const entries = {};           // gid -> {uid: entry}
   const entryRefs = {};         // gid -> ref (مستمعات الدخول)
 
-  document.querySelectorAll(".tabs button").forEach((b) => {
-    b.onclick = () => {
-      tab = b.dataset.tab;
-      document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  const tabs = document.querySelectorAll(".tabs button");
+  function select(next) {
+    tab = next;
+    tabs.forEach((button) => button.classList.toggle("on", button.dataset.tab === tab));
+  }
+  tabs.forEach((button) => {
+    button.onclick = () => {
+      linkedHash = "";
+      select(button.dataset.tab);
       render();
     };
   });
@@ -68,6 +73,14 @@
   }
 
   function render() {
+    if (linkedHash.startsWith("#event-")) {
+      let id;
+      try { id = decodeURIComponent(linkedHash.slice(7)); } catch { linkedHash = ""; }
+      if (Object.hasOwn(all, id)) {
+        select(isDone(all[id]) ? "past" : "current");
+        linkedHash = "";
+      }
+    }
     const ids = Object.keys(all).sort((a, b) => all[b].createdAt - all[a].createdAt);
     const list = ids.filter((id) => (tab === "past") === isDone(all[id]));
     const el = document.getElementById("list");
@@ -80,6 +93,8 @@
     el.querySelectorAll("[data-enter]").forEach((b) => (b.onclick = () => enter(b.dataset.enter, b)));
     App.scrollToLinkedEvent();
   }
+
+  window.addEventListener("hashchange", () => { linkedHash = location.hash; render(); });
 
   async function enter(gid, btn) {
     btn.disabled = true;

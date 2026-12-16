@@ -4,10 +4,16 @@
   App.shell("giveaways");
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
   const tabs = () => `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-payouts.html")}`;
+  const filters = {
+    all: [(a, u) => true, "الكل", "All"],
+    complete: [(a, u) => a && u, "مكتمل", "Complete"],
+    noAddress: [(a, u) => !a, "ناقص عنوان", "Missing address"],
+    noUsername: [(a, u) => !u, "ناقص يوزر", "Missing username"],
+  };
   const norm = (s) => String(s || "").trim().toLowerCase();
   const rows = new Map();
   let users = {}, pay = {}, rtp = {}, addressOwners = new Map();
-  let query = "", adminUid, stop, rtpReady = false, withoutDataLimit = SHOW;
+  let query = "", filter = "all", adminUid, stop, rtpReady = false, withoutDataLimit = SHOW;
   let usersLoaded = false, payoutsLoaded = false, usernamesLoaded = false, loadFailed = false;
 
   App.onUser((user) => {
@@ -24,6 +30,7 @@
     rtpReady = usersLoaded = payoutsLoaded = usernamesLoaded = loadFailed = false;
     withoutDataLimit = SHOW;
     query = "";
+    filter = "all";
     if (!user) {
       root.innerHTML = tabs() + `<div class="empty"><div>${L("سجّل دخولك بحساب الأدمن على كيك", "Sign in with the admin Kick account")}</div><div class="center"><button class="btn primary" id="lg">${L("تسجيل الدخول", "Sign in")}</button></div></div>`;
       document.getElementById("lg").onclick = () => App.login();
@@ -65,6 +72,9 @@
         <div class="msg" id="chkRes" role="status" hidden></div></section>
       <section class="panel" aria-labelledby="payoutUsers"><div class="payout-toolbar"><h2 id="payoutUsers">${L("المستخدمين", "Users")}</h2>
         <div class="field"><input id="srch" autocomplete="off" placeholder="${L("ابحث بالاسم أو اليوزر أو العنوان", "Search by name, username or address")}" aria-label="${L("بحث", "Search")}" value="${esc(query)}"></div></div>
+        <div class="payout-filters" id="payoutFilters" role="group" aria-label="${L("تصفية بيانات الاستلام", "Filter payout details")}">
+          ${Object.entries(filters).map(([key, [, ar, en]]) => `<button type="button" class="btn ghost small" data-payout-filter="${key}" aria-pressed="${key === filter}" disabled>${L(ar, en)} <span class="payout-filter-count" hidden></span></button>`).join("")}
+        </div>
         <p class="hint" id="rtpRulesStatus" role="status" hidden></p>
         <p class="hint" id="cnt" role="status"></p>
         <div class="payout-list" id="body">
@@ -85,6 +95,13 @@
     document.getElementById("chk").onkeydown = (event) => { if (event.key === "Enter") check(); };
     document.getElementById("srch").oninput = (event) => {
       query = event.target.value;
+      withoutDataLimit = SHOW;
+      paint();
+    };
+    document.getElementById("payoutFilters").onclick = (event) => {
+      const button = event.target.closest("[data-payout-filter]");
+      if (!button) return;
+      filter = button.dataset.payoutFilter;
       withoutDataLimit = SHOW;
       paint();
     };
@@ -117,11 +134,24 @@
     }
 
     const key = norm(query), withAddress = [], withUsername = [], withoutData = [];
+    const totals = Object.fromEntries(Object.keys(filters).map((key) => [key, 0]));
     for (const uid of Object.keys(users)) {
       const addresses = addrs(uid), name = nm(uid), rtpName = username(uid);
       if (key && ![name, uid, rtpName, ...addresses].some((value) => norm(value).includes(key))) continue;
-      const group = addresses.length ? withAddress : rtpName ? withUsername : withoutData;
+      const hasAddress = addresses.length > 0, hasUsername = Boolean(rtpName);
+      for (const [name, [matches]] of Object.entries(filters)) {
+        if (matches(hasAddress, hasUsername)) totals[name]++;
+      }
+      if (!filters[filter][0](hasAddress, hasUsername)) continue;
+      const group = hasAddress ? withAddress : hasUsername ? withUsername : withoutData;
       group.push({ uid, name, hasUsername: Boolean(rtpName) });
+    }
+    for (const button of document.querySelectorAll("#payoutFilters [data-payout-filter]")) {
+      button.disabled = false;
+      button.setAttribute("aria-pressed", String(button.dataset.payoutFilter === filter));
+      const badge = button.querySelector(".payout-filter-count");
+      badge.textContent = totals[button.dataset.payoutFilter];
+      badge.hidden = false;
     }
     const alphabetical = (a, b) => a.name.localeCompare(b.name) || a.uid.localeCompare(b.uid);
     withAddress.sort((a, b) => Number(b.hasUsername) - Number(a.hasUsername) || alphabetical(a, b));

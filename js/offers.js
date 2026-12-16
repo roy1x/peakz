@@ -12,7 +12,15 @@
   const GUIDE = 'https://kick.com/peakz9/clips/clip_01M9RMGH3G4HRKMD4T7TQ8EMNY';
   const langParam = new URLSearchParams(location.search).get('lang');
   const pageHref = path => langParam === 'ar' || langParam === 'en' ? `${path}?lang=${window.I18N?.lang || langParam}` : path;
-  const deadline = () => `<time datetime="2026-12-31T23:59:00Z">${L('31 ديسمبر 2026، الساعة', '31 December 2026 at')} <bdi dir="ltr">23:59 UTC</bdi></time>`;
+  const competitionEnd = '2026-12-31T23:59:00Z';
+  const localDeadline = (date) => {
+    const formatter = new Intl.DateTimeFormat(L('ar', 'en-GB'), {
+      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+      timeZoneName: 'short', numberingSystem: 'latn',
+    });
+    return `<time datetime="${date}"><bdi>${formatter.format(new Date(date))}</bdi></time>`;
+  };
+  const deadline = () => `<time datetime="${competitionEnd}">${L('31 ديسمبر 2026، الساعة', '31 December 2026 at')} <bdi dir="ltr">23:59 UTC</bdi></time>`;
   const numbers = value => new Intl.NumberFormat('en-US').format(value);
   const dollars = value => '$' + (Number.isInteger(value) ? numbers(value) : value.toFixed(2));
   const amount = value => `<bdi dir="ltr">${dollars(value)}</bdi>`;
@@ -49,14 +57,16 @@
     <span class="rtp-copy-status" role="status"></span>
   </div>`;
 
-  function hero(home) {
+  function hero(home, ended = false) {
     const tag = home ? 'h2' : 'h1';
     const title = home ? L(`بطولات ${competitionName}`, `${competitionName} tournaments`) : L('العروض', 'Offers');
     return `<section class="rtp-hero">
       <div>
         <span class="rtp-wordmark" dir="ltr">RTP<span>.BET</span></span>
         <${tag}>${title}</${tag}>
-        <p>${L('أربع بطولات لأعلى مضاعف حتى', 'Four highest-multiplier tournaments until')} ${deadline()}.</p>
+        <p>${home ? `${L('أربع بطولات لأعلى مضاعف حتى', 'Four highest-multiplier tournaments until')} ${deadline()}.`
+          : `${ended ? L('انتهت بطولات أعلى مضاعف في', 'The highest-multiplier tournaments ended on')
+            : L('أربع بطولات لأعلى مضاعف حتى', 'Four highest-multiplier tournaments until')} ${localDeadline(competitionEnd)}.`}</p>
         <div class="rtp-actions">${home
           ? `<a class="btn primary" href="${pageHref('offers.html')}" data-page-link="offers">${L('تفاصيل العروض', 'Offer details')}</a>`
           : siteLink()}${levelLink()}</div>
@@ -78,12 +88,19 @@
       [L('كل ألعاب', 'All games from') + ' <bdi dir="ltr">Lunatic Labs</bdi>', 'lunatic', allGamesPrizes],
       ...singleGames.map(([name, image]) => [`<bdi dir="ltr">${name}</bdi>`, image, singleGamePrizes]),
     ];
-    const tournamentCard = ([title, image, prizes]) => `<article class="rtp-tournament rtp-tournament-${image}">
+    const now = App.now();
+    const cards = tournaments.map(([title, image, prizes]) => ({ title, image, prizes, endsAt: competitionEnd }));
+    const groups = [
+      [false, L('العروض المفتوحة', 'Open offers')],
+      [true, L('العروض المنتهية', 'Ended offers')],
+    ];
+    const isEnded = (card) => Date.parse(card.endsAt) <= now;
+    const tournamentCard = ({ title, image, prizes, endsAt }, ended) => `<article class="rtp-tournament rtp-tournament-${image}" data-offer-key="${image}">
       <div class="rtp-tournament-art"><img src="img/offer-${image}.webp" alt="" width="408" height="546" decoding="async"></div>
       <div class="rtp-tournament-info">
-        <h3>${title}</h3>
+        <div class="rtp-card-title"><h3>${title}</h3><span class="rtp-offer-status" data-ended="${ended}">${ended ? L('انتهى', 'Ended') : L('مفتوح', 'Open')}</span></div>
         <strong class="rtp-tournament-prize">${amount(prizeTotal(prizes))}</strong>
-        <p class="rtp-tournament-deadline">${deadline()}</p>
+        <p class="rtp-tournament-deadline">${localDeadline(endsAt)}</p>
         <details class="rtp-tournament-details">
           <summary>${L('تفاصيل البطولة', 'Tournament details')}</summary>
           <div class="rtp-tournament-expanded">
@@ -96,10 +113,15 @@
         </details>
       </div>
     </article>`;
-    return `${hero(false)}
+    return `${hero(false, cards.every(isEnded))}
       <section class="rtp-tournaments" aria-labelledby="rtpTournamentTitle">
         <h2 id="rtpTournamentTitle">${L(`بطولات ${competitionName}`, `${competitionName} tournaments`)}</h2>
-        <div class="rtp-tournament-grid">${tournaments.map(tournamentCard).join('')}</div>
+        ${groups.map(([ended, label]) => {
+          const matches = cards.filter((card) => isEnded(card) === ended);
+          if (!matches.length) return '';
+          return `<section class="rtp-offer-group" data-offer-group="${ended ? 'ended' : 'open'}" aria-label="${label}">
+            <h3>${label}</h3><div class="rtp-tournament-grid">${matches.map((card) => tournamentCard(card, ended)).join('')}</div></section>`;
+        }).join('')}
       </section>
       <div class="rtp-grid rtp-rules-grid">
         <section class="panel rtp-panel" id="competition">
@@ -183,4 +205,24 @@
   }
   render();
   window.addEventListener('langchange', render);
+  const offersHost = Array.from(hosts).find((host) => host.dataset.rtp === 'offers');
+  if (offersHost) {
+    const end = Date.parse(competitionEnd);
+    const syncDeadline = () => {
+      const remaining = end - App.now();
+      if (remaining <= 0) {
+        if (offersHost.querySelector('[data-offer-group="open"]')) {
+          const expanded = [...offersHost.querySelectorAll('details[open]')].map((details) => details.closest('.rtp-tournament').dataset.offerKey);
+          render();
+          for (const key of expanded) {
+            const details = offersHost.querySelector(`[data-offer-key="${key}"] details`);
+            if (details) details.open = true;
+          }
+        }
+        return;
+      }
+      setTimeout(syncDeadline, Math.min(60_000, remaining));
+    };
+    setTimeout(syncDeadline, 0);
+  }
 })();

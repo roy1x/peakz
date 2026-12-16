@@ -34,6 +34,19 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open && !document.querySelector(".sp-lb")) { open = false; panel.hidden = true; fab.classList.remove("on"); } });
   window.openSupport = () => { if (me && me.admin) { location.href = "admin-support.html"; return; } if (!open) fab.click(); };
 
+  App.openSupportTicket = (tid) => {
+    const ticket = tickets.find((item) => item.tid === tid && item.uid === me?.uid);
+    if (!ticket) return false;
+    cur = { uid: ticket.uid, tid: ticket.tid };
+    view = "chat";
+    open = true;
+    panel.hidden = false;
+    fab.classList.add("on");
+    render();
+    $("spwBk")?.focus();
+    return true;
+  };
+
   const onU = (u) => {
     me = u; detach(); tickets = []; cur = null;
     if (ref) { ref.off(); ref = null; }
@@ -56,7 +69,17 @@
   App.onUser(onU);
 
   function unread() { return me ? tickets.filter((t) => (me.admin ? t.unreadAdmin : t.unreadUser) === true).length : 0; }
-  function updBadge() { const b = $("spwBadge"), n = unread(); b.hidden = !n; b.textContent = n > 9 ? "9+" : n; }
+  function updBadge() {
+    const b = $("spwBadge"), n = unread();
+    b.hidden = !n;
+    b.textContent = n > 9 ? "9+" : n;
+    App.supportNotifications = {
+      uid: me?.uid,
+      tickets: tickets.filter((ticket) => ticket.uid === me?.uid && ticket.lastBy === "admin")
+        .map(({ tid, subject, lastReplyId, updatedAt, unreadUser }) => ({ tid, subject, lastReplyId, updatedAt, unreadUser })),
+    };
+    window.dispatchEvent(new Event("supportnotifications"));
+  }
   function detach() { if (msgsRef) { msgsRef.off(); msgsRef = null; } }
   function markRead() {
     if (!open || view !== "chat" || !cur || !me) return;

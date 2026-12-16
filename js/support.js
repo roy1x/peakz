@@ -198,7 +198,7 @@
     if (!isFirst) {
       const base = "supportTickets/" + ownerUid + "/" + tid + "/";
       up[base + "updatedAt"] = TS; up[base + "last"] = (text || "📷 صورة").slice(0, 80); up[base + "lastBy"] = ADMIN ? "admin" : "user";
-      if (ADMIN) { up[base + "unreadUser"] = true; up[base + "unreadAdmin"] = false; } else { up[base + "unreadAdmin"] = true; up[base + "unreadUser"] = false; up[base + "status"] = "open"; up[base + "closedBy"] = null; }
+      if (ADMIN) { up[base + "lastReplyId"] = mk; up[base + "unreadUser"] = true; up[base + "unreadAdmin"] = false; } else { up[base + "unreadAdmin"] = true; up[base + "unreadUser"] = false; up[base + "status"] = "open"; up[base + "closedBy"] = null; }
     }
     await db.ref().update(up);
   }

@@ -6,7 +6,7 @@
   const fmt = (n) => Math.floor(n || 0).toLocaleString("en");
   const CROWN = '<svg class="ccl-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l1-11-5 4-5-8-5 8-5-4z"/></svg>';
   const link = (r) => (/^kick_\d+$/.test(r.uid) ? `<a href="user.html?id=${r.uid}">${esc(r.name)}</a>` : esc(r.name));
-  const ini = (r) => esc((r.name || "?")[0].toUpperCase());
+  const ini = (r) => esc((String(r.name || "?").charAt(0) || "?").toUpperCase());
   const avatars = new Map();
   const avatar = (row, large = false) => {
     const src = avatars.get(row.uid);
@@ -27,9 +27,13 @@
   const tag = (r) => (r.sub ? `<span class="lbp-tag">${L("مشترك", "Subscriber")}</span>` : "");
   const prz = (i) => (prizes && prizes[i + 1] ? `<span class="ccl-prize">${esc(prizes[i + 1])}</span>` : "");
   const ownMark = (r) => r.uid === me?.uid ? `<span class="lb-own-mark">${L("أنت", "You")}</span>` : "";
-  let rows = [], meta = null, last = null, me = null, prizes = {};
+  let rows = [], meta = null, me = null, prizes = {};
+  const archiveItems = [];
+  const archivePageSize = 12;
+  let archiveKey, moreRounds = true, loadingArchive = false, archiveError = false;
 
-  box.innerHTML = '<div class="ccl-end"><div class="ccl-cd" id="lbCd" style="direction:ltr"></div><div class="ccl-upd" id="lbYou"></div></div><div id="lbMain"></div>';
+  box.innerHTML = '<div class="ccl-end"><div class="ccl-cd" id="lbCd" style="direction:ltr"></div><div class="ccl-upd" id="lbYou"></div></div><div id="lbMain"></div><section class="panel lb-archive" id="lbArchive" hidden></section>';
+  const archive = document.getElementById("lbArchive");
   const cd = document.getElementById("lbCd"), you = document.getElementById("lbYou"), main = document.getElementById("lbMain");
 
   function tick() {
@@ -59,20 +63,70 @@
       <div class="rw"><span>${L("المشترك بالقناة", "Channel subscriber")}</span><b>${L("×1.5 على الرسائل والتواجد", "×1.5 on messages and watch time")}</b></div>
       <div class="rw"><span>${L("إهداء اشتراكات (جيفت)", "Gifted subs")}</span><b>${L("200 نقطة لكل اشتراك، فوراً وبدون حد", "200 points per gifted sub, instantly and with no limit")}</b></div>
       <p>${L("النقاط بتنحسب أثناء البث فقط، وبدون سقف يومي. بيتصفّر الليدر بورد كل 30 يوم، وبنحفظ أعلى 10 بالدور السابق.", "Points count during live streams only, with no daily cap. The leaderboard resets every 30 days, and the top 10 of each round are saved.")}</p></div>`;
-    const prev = last && last.top && last.top.length ? `<button class="panel lbp-prev" id="lbPrev" type="button"><span><b>${L("فائزو الدور السابق", "Previous round winners")}</b><small>${L("اضغط لعرض الترتيب", "Click to view the ranking")}</small></span><span class="lbp-top1">${esc(last.top[0].name)}</span></button>` : "";
-    main.innerHTML = podium() + table + empty + how + prev;
-    const pb = document.getElementById("lbPrev"); if (pb) pb.onclick = openPrev;
+    main.innerHTML = podium() + table + empty + how;
   }
-  function openPrev() {
-    if (!last || !last.top) return;
-    const d = last.at ? new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
-    const m = document.createElement("div"); m.className = "lbm";
-    m.innerHTML = `<div class="lbm-box"><button class="lbm-x" type="button" aria-label="Close">×</button><div class="ccl-title" style="font-size:18px;margin-bottom:2px">${L("فائزو الدور السابق", "Previous round winners")}</div>${d ? `<div class="ccl-upd" style="margin:0 0 12px">${L("انتهى بتاريخ ", "Ended on ")}${d}</div>` : ""}<div class="ccl-table">${head(L("الجائزة", "Prize"))}${last.top.slice(0, 10).map((r, i) => `<div class="ccl-tr c3"><span class="ccl-pl">${i + 1}</span><span class="ccl-us"><span class="ccl-av">${ini(r)}</span>${esc(r.name)}</span><span class="ccl-w">${fmt(r.p)}</span><span>${r.prize ? `<span class="ccl-prize">${esc(r.prize)}</span>` : ""}</span></div>`).join("")}</div></div>`;
-    const close = () => { m.remove(); document.removeEventListener("keydown", esc2); };
-    const esc2 = (e) => { if (e.key === "Escape") close(); };
-    m.onclick = (e) => { if (e.target === m || e.target.classList.contains("lbm-x")) close(); };
-    document.addEventListener("keydown", esc2);
-    document.body.appendChild(m);
+  const historyDate = (round) => {
+    const at = Number(round.at || round.key);
+    return at > 0 && Number.isFinite(new Date(at).getTime())
+      ? new Intl.DateTimeFormat(L("ar", "en-GB"), { dateStyle: "long", numberingSystem: "latn" }).format(at)
+      : round.key;
+  };
+  const roundLeaders = (round) => Object.entries(round?.top || {}).map(([, row]) => row)
+    .filter((row) => row && typeof row === "object").slice(0, 10);
+
+  function renderArchive() {
+    const selected = archiveItems.find((round) => round.key === archiveKey) || archiveItems[0];
+    archive.hidden = !selected && !loadingArchive && !archiveError && !moreRounds;
+    if (archive.hidden) return;
+    archive.innerHTML = `
+      <div class="lb-archive-head"><h2>${L("أرشيف الليدر بورد", "Leaderboard archive")}</h2>
+      ${selected ? `<label for="lbRound">${L("الجولة", "Round")}
+        <select id="lbRound">${archiveItems.map((round) => `<option value="${esc(round.key)}"${round === selected ? " selected" : ""}>${esc(historyDate(round))}</option>`).join("")}</select></label>` : ""}</div>
+      ${selected ? '<div id="lbArchiveRows" aria-live="polite"></div>' : ""}
+      ${loadingArchive || archiveError ? `<p class="hint" role="status">${loadingArchive
+        ? L("جاري تحميل الجولات…", "Loading rounds…") : L("تعذّر تحميل الجولات.", "Could not load rounds.")}</p>` : ""}
+      ${moreRounds && !loadingArchive ? `<button class="btn ghost small" id="lbOlder" type="button">${archiveError
+        ? L("إعادة المحاولة", "Try again") : L("تحميل جولات أقدم", "Load older rounds")}</button>` : ""}`;
+    const select = document.getElementById("lbRound");
+    if (select) {
+      const display = () => {
+        archiveKey = select.value;
+        const round = archiveItems.find((item) => item.key === archiveKey);
+        document.getElementById("lbArchiveRows").innerHTML = `<div class="ccl-table">${head(L("الجائزة", "Prize"))}
+          ${roundLeaders(round).map((row, index) => `<div class="ccl-tr c3">
+            <span class="ccl-pl">${index + 1}</span>
+            <span class="ccl-us"><span class="ccl-av">${ini(row)}</span><span class="lb-user-name">${link(row)}</span></span>
+            <span class="ccl-w">${fmt(row.p)}</span><span>${row.prize ? `<span class="ccl-prize">${esc(row.prize)}</span>` : "—"}</span></div>`).join("")}</div>`;
+      };
+      select.addEventListener("change", display);
+      display();
+    }
+    const older = document.getElementById("lbOlder");
+    if (older) older.onclick = loadArchive;
+  }
+
+  let archiveCursor;
+  async function loadArchive() {
+    if (loadingArchive || !moreRounds) return;
+    loadingArchive = true;
+    archiveError = false;
+    renderArchive();
+    try {
+      let query = db.ref("ptsHistory").orderByKey();
+      if (archiveCursor) query = query.endBefore(archiveCursor);
+      const snap = await query.limitToLast(archivePageSize + 1).once("value");
+      const page = [];
+      snap.forEach((child) => { page.push({ ...child.val(), key: child.key }); });
+      moreRounds = page.length > archivePageSize;
+      const rounds = page.reverse().slice(0, archivePageSize);
+      archiveCursor = rounds.at(-1)?.key || archiveCursor;
+      archiveItems.push(...rounds.filter((round) => roundLeaders(round).length));
+    } catch {
+      archiveError = true;
+    } finally {
+      loadingArchive = false;
+      renderArchive();
+    }
   }
   main.addEventListener("error", (event) => {
     if (event.target.matches?.(".ccl-av img")) event.target.remove();
@@ -84,8 +138,8 @@
   });
   db.ref("ptsMeta").on("value", (s) => { meta = s.val(); render(); });
   db.ref("ptsPrizes").on("value", (s) => { prizes = s.val() || {}; render(); });
-  db.ref("ptsHistory").orderByKey().limitToLast(1).once("value").then((s) => { const v = s.val(); last = v ? Object.values(v)[0] : null; render(); }).catch(() => {});
+  loadArchive();
   App.onUser((u) => { me = u; render(); });
-  window.addEventListener("langchange", render);
+  window.addEventListener("langchange", () => { render(); renderArchive(); });
   setInterval(tick, 1000);
 })();
