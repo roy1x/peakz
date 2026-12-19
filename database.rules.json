@@ -56,17 +56,32 @@
         "createdAt"
       ],
       "$gid": {
-        ".write": "auth.token.admin === true"
+        ".write": "auth.token.admin === true && !$gid.beginsWith('vd_') && !newData.child('drawProof').exists()"
       }
     },
     "entries": {
       "$gid": {
         ".read": true,
-        ".write": "auth.token.admin === true",
+        ".write": "auth.token.admin === true && (!$gid.beginsWith('vd_') || (root.child('giveaways').child($gid).child('status').val() === 'open' && !root.child('giveaways').child($gid).child('drawProof').child('lockedAt').exists()))",
         "$uid": {
-          ".write": "auth.token.admin === true || (auth.uid === $uid && root.child('verified').child(auth.uid).child('ok').val() === true && !data.exists() && root.child('giveaways').child($gid).child('status').val() === 'open' && root.child('giveaways').child($gid).child('endsAt').val() > now)",
-          ".validate": "newData.hasChildren(['name','source','at']) && (newData.child('name').val() === auth.token.kickName || auth.token.admin === true)"
+          ".write": "auth.uid === $uid && root.child('verified').child(auth.uid).child('ok').val() === true && !data.exists() && root.child('giveaways').child($gid).child('status').val() === 'open' && root.child('giveaways').child($gid).child('endsAt').val() > now && !root.child('giveaways').child($gid).child('drawProof').child('lockedAt').exists()",
+          ".validate": "newData.hasChildren(['name','source','at']) && (newData.child('name').val() === auth.token.kickName || auth.token.admin === true) && (!$gid.beginsWith('vd_') || newData.child('at').val() === now)"
         }
+      }
+    },
+    "giveawayDrawSeeds": {
+      ".read": false,
+      ".write": false
+    },
+    "giveawayDrawRules": {
+      "v1": {
+        ".read": true
+      }
+    },
+    "giveawayDrawParticipants": {
+      "$gid": {
+        ".read": "root.child('giveaways').child($gid).child('status').val() === 'drawn' && root.child('giveaways').child($gid).child('drawProof').child('seed').exists()",
+        ".write": false
       }
     },
     "profiles": {

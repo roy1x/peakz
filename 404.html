@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a1026">
+  <title>الصفحة غير موجودة | PEAKZ</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&amp;family=Inter:wght@600;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=site-features">
+  <style>
+    .missing-wrap{min-height:100svh;display:grid;place-items:center;padding:24px}
+    .missing-card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,6vw,72px);align-items:center;width:min(100%,920px);padding:clamp(26px,6vw,64px);border:1px solid #30446c;border-radius:32px;background:linear-gradient(135deg,#142240,#0b1428 65%);box-shadow:0 24px 80px #030713aa}
+    .missing-brand{display:inline-flex;align-items:center;gap:9px;margin-block-end:30px;font:800 18px Inter,system-ui,sans-serif;letter-spacing:.09em;direction:ltr}
+    .missing-brand img{object-fit:contain}
+    .missing-copy h1{font-size:clamp(26px,5vw,42px);line-height:1.25}
+    .missing-copy p{margin-block-start:12px;color:#bdcce7}
+    .missing-actions{display:flex;flex-wrap:wrap;gap:10px;margin-block-start:26px}
+    .missing-card a:focus-visible{outline:2px solid #78e8fa;outline-offset:4px}
+    .missing-art{display:grid;place-items:center;position:relative;min-height:230px;isolation:isolate}
+    .missing-art::before,.missing-art::after{content:"";position:absolute;z-index:-1;width:91%;height:62%;border:1px solid #4b6f9c;border-radius:50%;transform:rotate(-24deg)}
+    .missing-art::after{width:78%;height:84%;border-style:dashed;border-color:#365888;transform:rotate(24deg)}
+    .missing-art span{padding:.2em;border-radius:25px;color:#e4f2ff;background:radial-gradient(ellipse,#1e3973 25%,#132342 65%,transparent 73%);font:800 clamp(72px,13vw,134px)/.95 Inter,system-ui,sans-serif;letter-spacing:-.07em;text-shadow:0 6px 30px #5489f8aa}
+    @media(max-width:650px){.missing-card{grid-template-columns:1fr;gap:18px}.missing-art{grid-row:1;min-height:150px;width:min(100%,280px);justify-self:center}.missing-brand{margin-block-end:16px}.missing-wrap{padding:16px}}
+  </style>
+</head>
+<body>
+  <main class="missing-wrap">
+    <div class="missing-card">
+      <div class="missing-copy">
+        <a class="missing-brand" href="/" aria-label="PEAKZ"><img src="/img/logo.png" width="40" height="40" alt=""> PEAKZ</a>
+        <h1 id="missingTitle">الصفحة غير موجودة</h1>
+        <p id="missingMessage">تحقّق من الرابط، أو تابع تصفّح الموقع من هنا.</p>
+        <div class="missing-actions">
+          <a class="btn primary" id="missingHome" href="/">الرئيسية</a>
+          <a class="btn ghost" id="missingBack" href="/giveaways">المسابقات</a>
+        </div>
+      </div>
+      <div class="missing-art" aria-hidden="true"><span dir="ltr">404</span></div>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+      let english = false;
+      try { english = localStorage.getItem("lang") === "en"; } catch {}
+      const back = byId("missingBack");
+      if (english) {
+        document.documentElement.lang = "en";
+        document.documentElement.dir = "ltr";
+        document.title = "Page not found | PEAKZ";
+        byId("missingTitle").textContent = "Page not found";
+        byId("missingMessage").textContent = "Check the address or keep exploring PEAKZ.";
+        byId("missingHome").textContent = "Home";
+        back.textContent = "Giveaways";
+      }
+      if (!document.referrer || history.length < 2) return;
+      const previous = new URL(document.referrer);
+      if (previous.origin !== location.origin || previous.pathname === location.pathname) return;
+      back.href = previous.href;
+      back.textContent = english ? "Go back" : "العودة";
+    })();
+  </script>
+</body>
+</html>
