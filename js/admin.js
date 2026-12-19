@@ -10,7 +10,7 @@
   const entryRefs = {};
 
   const isOpen = (g) => g.status === "open" && g.endsAt > App.now();
-  const canExtend = (g) => g && !g.tournament && (g.status === "open" || g.status === "closed") && !g.drawnAt && !Object.keys(g.winners || {}).length;
+  const canExtend = (g) => g && !g.tournament && (g.status === "open" || g.status === "closed") && !g.drawProof?.lockedAt && !g.drawProof?.cancelledAt && !g.drawnAt && !Object.keys(g.winners || {}).length;
   const countdown = (ms) => {
     const left = Math.max(0, Math.floor(ms / 1000));
     return `⏱ ${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
@@ -43,6 +43,7 @@
           <div class="field"><label>عدد الفائزين</label><input id="fWin" type="number" min="1" value="1"></div>
           <div class="field"><label>&nbsp;</label><button class="btn primary" id="fCreate" style="width:100%">ابدأ المسابقة</button></div>
         </div>
+        <p id="fDrawMode" class="hint" role="status"></p>
       </div>
 
       <div class="panel"><h2>🟢 المسابقات الجارية / بانتظار السحب</h2><div class="alist" id="active"></div></div>
@@ -58,6 +59,7 @@
       </dialog>`;
 
     document.getElementById("fCreate").onclick = create;
+    drawMode().catch(() => { $("fDrawMode").textContent = "تعذّر التحقق من حالة السحب الموثّق."; });
     $("extendForm").onsubmit = extendTime;
     $("extendCancel").onclick = () => $("extendDraw").close();
     $("extendDraw").oncancel = (e) => { if ($("extendSave").disabled) e.preventDefault(); };
@@ -81,18 +83,69 @@
     }, 1000);
   }
 
+  async function fairCall(action, id, payload = {}) {
+    const token = await firebase.auth().currentUser.getIdToken();
+    const response = await fetch(C.workerUrl + "/fair-draw/" + action, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, id }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || typeof result !== "object" || !result) throw new Error(result?.error || "worker");
+    return result;
+  }
+
+  async function drawMode() {
+    let verifiedDraw = true;
+    try {
+      await db.ref("giveawayDrawRules/v1").once("value");
+    } catch (error) {
+      if (error.code !== "PERMISSION_DENIED") throw error;
+      verifiedDraw = false;
+    }
+    $("fDrawMode").textContent = verifiedDraw ? "تُنشر بصمة السحب عند بدء المسابقة."
+      : "السحب الموثّق قيد التفعيل. المسابقات الجديدة تستخدم السحب العادي حاليًا.";
+    return verifiedDraw;
+  }
+
+  let createAttempt;
   async function create() {
-    const title = val("fTitle").trim() || "سحب البث";
-    const min = Math.max(1, Number(val("fMin")) || 10);
-    const g = {
-      title, prize: val("fPrize").trim(),
-      keyword: (val("fKey").trim() || C.defaultKeyword).toLowerCase(),
-      winnersCount: Math.max(1, Number(val("fWin")) || 1),
-      status: "open", createdAt: SV.TIMESTAMP,
-      endsAt: App.now() + min * 60000,
+    const button = $("fCreate");
+    if (button.disabled) return;
+    const details = {
+      title: val("fTitle").trim() || "سحب البث",
+      minutes: Number(val("fMin")), winnersCount: Number(val("fWin")),
+      prize: val("fPrize").trim(), keyword: (val("fKey").trim() || C.defaultKeyword).toLowerCase(),
     };
-    try { const nr = await db.ref("giveaways").push(g); App.toast("انطلقت المسابقة 🎉"); App.notify("giveaway", nr.key); }
-    catch (e) { console.error(e); App.toast("فشل الإنشاء — تأكد من قواعد Firebase وصلاحية الأدمن"); }
+    if (!Number.isSafeInteger(details.minutes) || details.minutes < 1 ||
+        !Number.isSafeInteger(details.winnersCount) || details.winnersCount < 1) {
+      App.toast("المدة وعدد الفائزين لازم يكونوا أرقام صحيحة وموجبة");
+      return;
+    }
+    button.disabled = true;
+    try {
+      if (!await drawMode()) {
+        const now = App.now(), endsAt = now + details.minutes * 60000;
+        if (!Number.isSafeInteger(endsAt)) return App.toast("أدخل مدة صالحة");
+        const { title, prize, keyword, winnersCount } = details;
+        const ref = db.ref("giveaways").push();
+        await ref.set({ title, prize, keyword, winnersCount, status: "open", createdAt: now, endsAt });
+        App.toast("بدأت المسابقة");
+        App.notify("giveaway", ref.key);
+        return;
+      }
+      const input = JSON.stringify(details);
+      if (createAttempt?.input !== input) createAttempt = { input, id: "vd_" + crypto.randomUUID().replace(/-/g, "") };
+      const result = await fairCall("create", createAttempt.id, details);
+      if (result.id !== createAttempt.id) throw new Error("worker");
+      createAttempt = null;
+      App.toast("بدأت المسابقة ونُشرت بصمة السحب");
+      App.notify("giveaway", result.id);
+    } catch {
+      App.toast("تعذّر إنشاء المسابقة الموثّقة. جرّب مرة ثانية.");
+    } finally {
+      button.disabled = false;
+    }
   }
   const val = (id) => document.getElementById(id).value;
 
@@ -119,7 +172,14 @@
     save.disabled = cancel.disabled = true;
     status.textContent = "جاري حفظ التمديد…";
     try {
-      const ref = db.ref("giveaways/" + dialog.dataset.gid);
+      const id = dialog.dataset.gid;
+      if (all[id]?.drawProof) {
+        await fairCall("extend", id, { minutes });
+        dialog.close();
+        App.toast("تم تمديد وقت المسابقة");
+        return;
+      }
+      const ref = db.ref("giveaways/" + id);
       await ref.once("value");
       const result = await ref.transaction((current) => {
         if (!canExtend(current)) return;
@@ -152,25 +212,33 @@
     a.innerHTML = act.length ? act.map((id) => {
       const g = all[id], n = Object.keys(entries[id] || {}).length, open = isOpen(g);
       const t = open ? `<bdi data-giveaway-end="${esc(g.endsAt)}">${countdown(g.endsAt - App.now())}</bdi>` : "انتهى الوقت";
-      return `<div class="aitem"><div class="info"><b>${esc(g.title)}</b><small>${esc(g.prize || "")} · كلمة: ${esc(g.keyword)} · ${t} · ${n} مشارك · ${g.winnersCount} فائز</small></div>
+      return `<div class="aitem"><div class="info"><b>${esc(g.title)}</b><small>${esc(g.prize || "")} · كلمة: ${esc(g.keyword)} · ${t} · ${n} مشارك · ${g.winnersCount} فائز${g.drawProof ? " · سحب موثّق" : ""}</small></div>
         ${extensionButton(id, g)}
         ${open && g.tournament ? `<button class="btn ghost small" data-add="${id}">+5 دقائق</button>` : ""}
         ${open ? `<button class="btn ghost small" data-end="${id}">إنهاء الدخول الآن</button>` : ""}
         <button class="btn ghost small" data-ppl="${id}">👥 المشاركين (${n})</button>
-        <button class="btn ghost small" data-man="${id}">➕ مشارك</button>
-        <button class="btn primary small" data-draw="${id}" ${open ? "disabled title='أنهِ الدخول أولاً'" : ""}>🎲 سحب</button>
-        <button class="btn danger small" data-del="${id}">حذف</button></div>`;
+        ${g.drawProof?.lockedAt ? "" : `<button class="btn ghost small" data-man="${id}">➕ مشارك</button>`}
+        <button class="btn primary small" data-draw="${id}" ${open ? "disabled title='أنهِ الدخول أولاً'" : ""}>${g.drawProof ? "سحب موثّق" : "🎲 سحب"}</button>
+        ${g.drawProof ? (g.drawProof.lockedAt ? "" : `<button class="btn danger small" data-cancel="${id}">إلغاء المسابقة</button>`) : `<button class="btn danger small" data-del="${id}">حذف</button>`}</div>`;
     }).join("") : `<div class="msg">ما في مسابقات جارية.</div>`;
     d.innerHTML = fin.length ? fin.map((id) => {
       const g = all[id], w = g.winners ? Object.values(g.winners).map((x) => x.name).join("، ") : "—";
       return `<div class="aitem"><div class="info"><b>${esc(g.title)}</b><small>${esc(g.prize || "")} · ${g.entriesCount ?? 0} مشارك · الفائزون: ${esc(w)}</small></div>
         ${extensionButton(id, g)}
-        <button class="btn danger small" data-del="${id}">حذف</button></div>`;
+        ${g.drawProof ? `<a class="btn ghost small" href="giveaways.html#event-${encodeURIComponent(id)}">عرض إثبات السحب</a>` : `<button class="btn danger small" data-del="${id}">حذف</button>`}</div>`;
     }).join("") : `<div class="msg">لسا ما في مسابقات منتهية.</div>`;
 
     root.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => db.ref("giveaways/" + b.dataset.add + "/endsAt").set(all[b.dataset.add].endsAt + 300000)));
     root.querySelectorAll("[data-extend]").forEach((b) => (b.onclick = () => showExtension(b.dataset.extend)));
-    root.querySelectorAll("[data-end]").forEach((b) => (b.onclick = () => db.ref("giveaways/" + b.dataset.end + "/endsAt").set(App.now())));
+    root.querySelectorAll("[data-end]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.end;
+      const close = all[id]?.drawProof ? fairCall("close", id) : db.ref("giveaways/" + id + "/endsAt").set(App.now());
+      close.catch(() => App.toast("تعذّر إغلاق الدخول"));
+    }));
+    root.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => {
+      if (!confirm("تأكيد إلغاء المسابقة؟")) return;
+      fairCall("cancel", b.dataset.cancel).catch(() => App.toast("تعذّر إلغاء المسابقة"));
+    }));
     root.querySelectorAll("[data-ppl]").forEach((b) => (b.onclick = () => openPeople(b.dataset.ppl)));
     root.querySelectorAll("[data-man]").forEach((b) => (b.onclick = () => App.addManualEntry(b.dataset.man).catch(() => App.toast("فشل — تأكد من الصلاحيات"))));
     root.querySelectorAll("[data-draw]").forEach((b) => (b.onclick = () => openDraw(b.dataset.draw)));
@@ -194,7 +262,7 @@
     const render = () => {
       const q = $("pplQ").value.trim().toLowerCase();
       const L = Object.entries(entries[gid] || {}).map(([uid, e]) => ({ uid, ...e })).sort((a, b) => (a.at || 0) - (b.at || 0)).filter((e) => !q || String(e.name || "").toLowerCase().includes(q));
-      $("pplL").innerHTML = L.length ? L.map((e, i) => `<div class="ppl-r"><span class="ppl-i">${i + 1}</span><span class="ppl-nm">${esc(e.name || e.uid)}${e.source === "manual" ? " <em>يدوي</em>" : ""}</span><small>${e.at ? new Date(e.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ""}</small><button class="btn danger small" data-u="${esc(e.uid)}">استبعاد</button></div>`).join("") : `<div class="msg">ما في مشاركين</div>`;
+      $("pplL").innerHTML = L.length ? L.map((e, i) => `<div class="ppl-r"><span class="ppl-i">${i + 1}</span><span class="ppl-nm">${esc(e.name || e.uid)}${e.source === "manual" ? " <em>يدوي</em>" : ""}</span><small>${e.at ? new Date(e.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ""}</small>${g.drawProof?.lockedAt || g.drawProof && g.status !== "open" ? "" : `<button class="btn danger small" data-u="${esc(e.uid)}">استبعاد</button>`}</div>`).join("") : `<div class="msg">ما في مشاركين</div>`;
       $("pplL").querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => {
         if (!confirm("استبعاد هالمشارك من المسابقة؟")) return;
         db.ref("entries/" + gid + "/" + b.dataset.u).remove().then(() => App.toast("تم الاستبعاد")).catch(() => App.toast("فشل الاستبعاد"));
@@ -222,7 +290,7 @@
     $("reveal").classList.remove("show"); $("reveal").textContent = "";
     renderWinners();
     $("dStart").style.display = winners.length >= g.winnersCount ? "none" : "";
-    $("dMore").style.display = winners.length ? "" : "none";
+    $("dMore").style.display = winners.length && !g.drawProof ? "" : "none";
     $("draw").classList.add("show");
   }
   $("drawClose").onclick = () => { if (!spinning) $("draw").classList.remove("show"); };
@@ -236,10 +304,30 @@
   let muted = false;
   $("dSound").onclick = () => { muted = !muted; Reel.setMuted(muted); $("dSound").textContent = muted ? "🔇 صامت" : "🔊 الصوت"; };
 
+  async function runVerifiedDraw(gid) {
+    spinning = true;
+    $("dStart").disabled = true;
+    $("dMore").style.display = "none";
+    try {
+      const result = await fairCall("draw", gid);
+      winners = result.winnerOrder.map((uid) => ({ uid, name: result.winners[uid].name }));
+      renderWinners();
+      $("reveal").textContent = winners.length ? "تم نشر الفائزين وإثبات السحب" : "انتهت المسابقة بدون مشاركين مؤهلين";
+      $("reveal").classList.add("show");
+      $("dStart").style.display = "none";
+    } catch {
+      App.toast("تعذّر إكمال السحب الموثّق. حاول مرة ثانية.");
+    } finally {
+      spinning = false;
+      $("dStart").disabled = false;
+    }
+  }
+
   async function runDraw(count) {
     if (spinning) return;
     const gid = dGid, g = all[gid];
     if (!g || isOpen(g)) return App.toast("أنهِ الدخول أولاً");      // ما بنسحب والدخول لسا مفتوح
+    if (g.drawProof) return runVerifiedDraw(gid);
     const ref = db.ref("giveaways/" + gid);
     const live = Object.entries(entries[gid] || {}).map(([uid, e]) => ({ uid, name: e.name }));
     const names = live.map((p) => p.name);

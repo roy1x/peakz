@@ -2,6 +2,7 @@
 (function () {
   const { db, esc, C } = App;
   App.shell("giveaways");
+  const L = (ar, en) => window.I18N?.lang === "en" ? en : ar;
 
   let tab = "current", linkedHash = location.hash;
   let all = {};                 // giveaways
@@ -45,7 +46,9 @@
     const done = isDone(g), open = isOpen(g);
     const ent = entries[gid] || {};
     const count = done ? (g.entriesCount ?? 0) : Object.keys(ent).length;
-    const winners = g.winners ? Object.values(g.winners) : [];
+    const winners = g.drawProof?.winnerOrder
+      ? g.drawProof.winnerOrder.map((uid) => g.winners?.[uid]).filter(Boolean)
+      : Object.values(g.winners || {});
     const mine = App.user && ent[App.user.uid];
     const badge = done ? '<span class="badge">COMPLETED</span>' : open ? '<span class="badge open">LIVE</span>' : '<span class="badge wait">PENDING DRAW</span>';
     let action = "";
@@ -69,7 +72,10 @@
       <div class="t-stub">${badge}<div class="big">${esc(g.prize || "—")}</div><small>الجائزة</small></div>
       <div class="t-body"><h3>${esc(g.title)}</h3>
         <div class="meta"><span><b>${count}</b> مشارك</span><span><b>${g.winnersCount || 1}</b> فائز</span></div>
-        ${action}</div></div>`;
+        ${action}
+        ${g.drawProof?.commitment ? `<button type="button" class="btn ghost small ticket-proof" data-proof="${esc(gid)}">${g.drawProof.seed
+          ? L("سحب موثّق", "Verified draw") : L("بصمة السحب", "Draw commitment")}</button>` : ""}
+      </div></div>`;
   }
 
   function render() {
@@ -91,6 +97,9 @@
     el.innerHTML = `<div class="tickets">${list.map((id) => card(id, all[id])).join("")}</div>`;
     el.querySelectorAll("[data-login]").forEach((b) => (b.onclick = () => App.login("giveaways.html")));
     el.querySelectorAll("[data-enter]").forEach((b) => (b.onclick = () => enter(b.dataset.enter, b)));
+    el.querySelectorAll("[data-proof]").forEach((button) => {
+      button.onclick = () => App.openDrawProof(button.dataset.proof, all[button.dataset.proof]);
+    });
     App.scrollToLinkedEvent();
   }
 
