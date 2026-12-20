@@ -87,6 +87,7 @@
     const token = await firebase.auth().currentUser.getIdToken();
     const response = await fetch(C.workerUrl + "/fair-draw/" + action, {
       method: "POST",
+      keepalive: action === "chat-winner",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, id }),
     });
@@ -301,6 +302,17 @@
     $("wlist").innerHTML = winners.map((w, i) => `<div>🏆 الفائز ${i + 1}: <span>${esc(w.name)}</span></div>`).join("");
   }
 
+  function revealDrawWinner(gid, winner) {
+    winners.push(winner);
+    renderWinners();
+    $("reveal").textContent = "🏆 " + winner.name;
+    $("reveal").classList.add("show");
+    if (all[gid]?.tournament) return;
+    fairCall("chat-winner", gid, { winnerId: winner.uid }).then(({ queued }) => {
+      if (!queued) App.toast("تعذّر جدولة تهنئة الفائز في شات كيك");
+    }).catch(() => App.toast("تعذّر جدولة تهنئة الفائز في شات كيك"));
+  }
+
   let muted = false;
   $("dSound").onclick = () => { muted = !muted; Reel.setMuted(muted); $("dSound").textContent = muted ? "🔇 صامت" : "🔊 الصوت"; };
 
@@ -308,13 +320,38 @@
     spinning = true;
     $("dStart").disabled = true;
     $("dMore").style.display = "none";
+    Reel.unlock();
     try {
       const result = await fairCall("draw", gid);
-      winners = result.winnerOrder.map((uid) => ({ uid, name: result.winners[uid].name }));
-      renderWinners();
-      $("reveal").textContent = winners.length ? "تم نشر الفائزين وإثبات السحب" : "انتهت المسابقة بدون مشاركين مؤهلين";
-      $("reveal").classList.add("show");
+      const picks = result.winnerOrder.map((uid) => ({ uid, name: result.winners[uid].name }));
       $("dStart").style.display = "none";
+      if (!picks.length) {
+        $("reveal").textContent = "انتهت المسابقة بدون مشاركين مؤهلين";
+        $("reveal").classList.add("show");
+        return;
+      }
+
+      const pool = new Map(Object.entries(entries[gid] || {}).map(([uid, entry]) => [uid, entry.name]));
+      for (const pick of picks) pool.set(pick.uid, pick.name);
+      const participants = Array.from(pool, ([uid, name]) => ({ uid, name }));
+      const names = participants.map(({ name }) => name);
+      const avatars = await Promise.race([
+        Reel.loadAvatars(db, participants),
+        new Promise((resolve) => setTimeout(() => resolve({}), 1000)),
+      ]);
+
+      for (const [index, pick] of picks.entries()) {
+        $("reveal").classList.remove("show");
+        try {
+          await Reel.spin($("case"), $("track"), names, pick.name, { avatars });
+        } catch (error) {
+          console.warn("Could not animate the published giveaway result", error);
+          $("case").classList.remove("spinning");
+        }
+        revealDrawWinner(gid, pick);
+        if (index + 1 < picks.length) await new Promise((resolve) => setTimeout(resolve, 2800));
+      }
+      App.toast("تم نشر الفائزين وإثبات السحب");
     } catch {
       App.toast("تعذّر إكمال السحب الموثّق. حاول مرة ثانية.");
     } finally {
@@ -354,8 +391,7 @@
           App.toast("تغيّرت المسابقة أثناء السحب. افتحها من جديد.");
           return;
         }
-        $("reveal").textContent = "🏆 " + pick.name; $("reveal").classList.add("show");
-        winners.push(pick); renderWinners();
+        revealDrawWinner(gid, pick);
         await new Promise((r) => setTimeout(r, 2800));
       }
       $("dStart").style.display = "none"; $("dMore").style.display = "";
