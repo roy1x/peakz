@@ -4,7 +4,7 @@
   App.shell("giveaways");
   const L = (ar, en) => window.I18N?.lang === "en" ? en : ar;
 
-  let tab = "current", linkedHash = location.hash;
+  let tab = "current", linkedHash = location.hash, directId = "", directDraw = null;
   let all = {};                 // giveaways
   const entries = {};           // gid -> {uid: entry}
   const entryRefs = {};         // gid -> ref (مستمعات الدخول)
@@ -17,6 +17,8 @@
   tabs.forEach((button) => {
     button.onclick = () => {
       linkedHash = "";
+      directId = "";
+      directDraw = null;
       select(button.dataset.tab);
       render();
     };
@@ -79,31 +81,47 @@
   }
 
   function render() {
+    const draws = directDraw && !all[directId] ? { ...all, [directId]: directDraw } : all;
     if (linkedHash.startsWith("#event-")) {
       let id;
       try { id = decodeURIComponent(linkedHash.slice(7)); } catch { linkedHash = ""; }
-      if (Object.hasOwn(all, id)) {
-        select(isDone(all[id]) ? "past" : "current");
+      if (Object.hasOwn(draws, id)) {
+        select(isDone(draws[id]) ? "past" : "current");
         linkedHash = "";
       }
     }
-    const ids = Object.keys(all).sort((a, b) => all[b].createdAt - all[a].createdAt);
-    const list = ids.filter((id) => (tab === "past") === isDone(all[id]));
+    const ids = Object.keys(draws).sort((a, b) => draws[b].createdAt - draws[a].createdAt);
+    const list = ids.filter((id) => (!draws[id].archivedAt || id === directId) && (tab === "past") === isDone(draws[id]));
     const el = document.getElementById("list");
     if (!list.length) {
       el.innerHTML = `<div class="empty"><div>${tab === "current" ? "ما في سحوبات حالياً، ترقّب البث قريباً" : "لا توجد مسابقات سابقة"}</div></div>`;
       return;
     }
-    el.innerHTML = `<div class="tickets">${list.map((id) => card(id, all[id])).join("")}</div>`;
+    el.innerHTML = `<div class="tickets">${list.map((id) => card(id, draws[id])).join("")}</div>`;
     el.querySelectorAll("[data-login]").forEach((b) => (b.onclick = () => App.login("giveaways.html")));
     el.querySelectorAll("[data-enter]").forEach((b) => (b.onclick = () => enter(b.dataset.enter, b)));
     el.querySelectorAll("[data-proof]").forEach((button) => {
-      button.onclick = () => App.openDrawProof(button.dataset.proof, all[button.dataset.proof]);
+      button.onclick = () => App.openDrawProof(button.dataset.proof, draws[button.dataset.proof]);
     });
     App.scrollToLinkedEvent();
   }
 
-  window.addEventListener("hashchange", () => { linkedHash = location.hash; render(); });
+  function followLink() {
+    linkedHash = location.hash;
+    directId = /^#event-(vd_[a-f0-9]{32})$/.exec(linkedHash)?.[1] || "";
+    directDraw = null;
+    const id = directId;
+    if (id) {
+      db.ref("giveaways/" + id).once("value").then((snapshot) => {
+        if (directId !== id || !snapshot.exists()) return;
+        directDraw = snapshot.val();
+        render();
+      }).catch(() => {});
+    }
+    render();
+  }
+  window.addEventListener("hashchange", followLink);
+  followLink();
 
   async function enter(gid, btn) {
     btn.disabled = true;

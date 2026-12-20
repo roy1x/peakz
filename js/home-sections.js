@@ -124,7 +124,7 @@
     }
     const wins = [];
     const now = App.now();
-    const ordered = Object.values(giveaways).filter((g) => !g.tournament && g.winners && !isOpen(g, now))
+    const ordered = Object.values(giveaways).filter((g) => !g.tournament && !g.archivedAt && g.winners && !isOpen(g, now))
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     for (const g of ordered) {
       Object.entries(g.winners).forEach(([uid, w]) => wins.push({ uid, name: w.name || uid, prize: g.prize || g.title || "" }));

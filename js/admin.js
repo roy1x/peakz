@@ -67,7 +67,7 @@
     db.ref("giveaways").orderByChild("createdAt").limitToLast(60).on("value", (s) => {
       all = s.val() || {};
       Object.keys(all).forEach((gid) => {
-        if (entryRefs[gid]) return;
+        if (all[gid].archivedAt || entryRefs[gid]) return;
         entryRefs[gid] = db.ref("entries/" + gid);
         entryRefs[gid].on("value", (es) => { entries[gid] = es.val() || {}; renderLists(); });
       });
@@ -203,11 +203,12 @@
 
   const extensionButton = (id, g) => canExtend(g)
     ? `<button class="btn ghost small" type="button" data-extend="${esc(id)}">تمديد الوقت</button>` : "";
+  const deleteButton = (id) => `<button class="btn danger small" type="button" data-del="${esc(id)}">حذف</button>`;
 
   function renderLists() {
     const a = document.getElementById("active"), d = document.getElementById("done");
     if (!a) return;
-    const ids = Object.keys(all).sort((x, y) => all[y].createdAt - all[x].createdAt);
+    const ids = Object.keys(all).filter((id) => !all[id].archivedAt).sort((x, y) => all[y].createdAt - all[x].createdAt);
     const act = ids.filter((id) => all[id].status === "open");
     const fin = ids.filter((id) => all[id].status !== "open");
     a.innerHTML = act.length ? act.map((id) => {
@@ -220,13 +221,15 @@
         <button class="btn ghost small" data-ppl="${id}">👥 المشاركين (${n})</button>
         ${g.drawProof?.lockedAt ? "" : `<button class="btn ghost small" data-man="${id}">➕ مشارك</button>`}
         <button class="btn primary small" data-draw="${id}" ${open ? "disabled title='أنهِ الدخول أولاً'" : ""}>${g.drawProof ? "سحب موثّق" : "🎲 سحب"}</button>
-        ${g.drawProof ? (g.drawProof.lockedAt ? "" : `<button class="btn danger small" data-cancel="${id}">إلغاء المسابقة</button>`) : `<button class="btn danger small" data-del="${id}">حذف</button>`}</div>`;
+        ${g.drawProof && !g.drawProof.lockedAt ? `<button class="btn ghost small" data-cancel="${id}">إلغاء المسابقة</button>` : ""}
+        ${deleteButton(id)}</div>`;
     }).join("") : `<div class="msg">ما في مسابقات جارية.</div>`;
     d.innerHTML = fin.length ? fin.map((id) => {
       const g = all[id], w = g.winners ? Object.values(g.winners).map((x) => x.name).join("، ") : "—";
       return `<div class="aitem"><div class="info"><b>${esc(g.title)}</b><small>${esc(g.prize || "")} · ${g.entriesCount ?? 0} مشارك · الفائزون: ${esc(w)}</small></div>
         ${extensionButton(id, g)}
-        ${g.drawProof ? `<a class="btn ghost small" href="giveaways.html#event-${encodeURIComponent(id)}">عرض إثبات السحب</a>` : `<button class="btn danger small" data-del="${id}">حذف</button>`}</div>`;
+        ${g.drawProof ? `<a class="btn ghost small" href="giveaways.html#event-${encodeURIComponent(id)}">عرض إثبات السحب</a>` : ""}
+        ${deleteButton(id)}</div>`;
     }).join("") : `<div class="msg">لسا ما في مسابقات منتهية.</div>`;
 
     root.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => db.ref("giveaways/" + b.dataset.add + "/endsAt").set(all[b.dataset.add].endsAt + 300000)));
@@ -244,12 +247,30 @@
     root.querySelectorAll("[data-man]").forEach((b) => (b.onclick = () => App.addManualEntry(b.dataset.man).catch(() => App.toast("فشل — تأكد من الصلاحيات"))));
     root.querySelectorAll("[data-draw]").forEach((b) => (b.onclick = () => openDraw(b.dataset.draw)));
     root.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-      if (!confirm("متأكد من الحذف؟")) return;
+      const id = b.dataset.del, giveaway = all[id];
+      if (!giveaway || giveaway.archivedAt || b.disabled) return;
+      let question = "متأكد من الحذف؟";
+      if (giveaway.drawProof) {
+        question = giveaway.status === "open"
+          ? "تحذف المسابقة من القوائم وتوقف المشاركة؟ البصمة تظل محفوظة."
+          : "تحذف المسابقة من القوائم؟ رابط السحب يظل متاح.";
+      }
+      if (!confirm(question)) return;
+      b.disabled = true;
       try {
-        await db.ref("giveaways/" + b.dataset.del).remove();
-        await db.ref("entries/" + b.dataset.del).remove();
+        if (giveaway.drawProof) {
+          await fairCall("archive", id);
+          App.toast("تم حذف المسابقة من القوائم");
+          return;
+        }
+        await db.ref("giveaways/" + id).remove();
+        await db.ref("entries/" + id).remove();
         App.toast("تم الحذف");
-      } catch (e) { console.error(e); App.toast("فشل الحذف — حدّث قواعد Firebase (الخطوة المشروحة)"); }
+      } catch (error) {
+        App.toast(error.message === "draw_in_progress" ? "السحب قيد التنفيذ. أعد المحاولة بعد ظهور النتيجة." : "تعذّر حذف المسابقة. حاول مرة ثانية.");
+      } finally {
+        b.disabled = false;
+      }
     }));
   }
 
