@@ -5,6 +5,7 @@ window.CONFIG = {
   defaultKeyword: "peakz",           // الكلمة الافتراضية للدخول من الشات
   discordInvite: "https://discord.gg/y8bqeNZqy9",                 // رابط دعوة سيرفر الديسكورد (اختياري، بيظهر بصفحة الملف الشخصي)
   workerUrl: "https://kick-login.roy515.workers.dev", // رابط Cloudflare Worker
+  slotCatalogUrl: "https://peakz-stake-catalog.roy515.workers.dev",
 
   // من Firebase Console > Project settings > Your apps > Web app
   firebase: {

@@ -207,6 +207,8 @@
     home: svg('<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>'),
     gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v8H5v-8M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/>'),
     tag: svg('<path d="M4 4h8l8 8-8 8-8-8V4z"/><circle cx="8.5" cy="8.5" r="1"/>'),
+    dice: svg('<rect x="2" y="10" width="12" height="12" rx="2"/><path d="m7 7 5-5a2 2 0 0 1 3 0l7 7a2 2 0 0 1 0 3l-5 5M13 7h.25M18 10h.25M5 13h.25M8 16h.25M11 19h.25" />'),
+    menu: svg('<path d="M3 6h18M3 12h18M3 18h18"/>'),
     target: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
     bracket: svg('<path d="M4 5h5v5H4zM4 14h5v5H4zM15 9.5h5v5h-5zM9 7.5h2.5v9H9M11.5 12H15"/>'),
     trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
@@ -485,6 +487,7 @@
     ["admin-bonus.html", "target", "البونص هانت"],
     ["admin-tournaments.html", "bracket", "البطولات"],
     ["admin-slots.html", "grid", "السلوت كول"],
+    ["admin-slot-picker.html", "dice", "اختيار سلوت"],
     ["admin-profiles.html", "user", "البروفايلات"],
     ["admin-stats.html", "chart", "الإحصائيات"],
     ["admin-payouts.html", "card", "عناوين الاستلام"],
@@ -497,8 +500,28 @@
     const links = adminPages.map(([href, icon, label]) =>
       `<a href="${href}"${href === currentPage ? ' class="on" aria-current="page"' : ""}>${NI[icon]}<span>${label}</span></a>`
     );
-    return `<nav class="atabs" aria-label="التنقّل في لوحة التحكم">${links.join("")}</nav>`;
+    const activeLabel=adminPages.find(([href])=>href===currentPage)?.[2] || "لوحة التحكم";
+    const toggleLabel=["admin-slot-picker.html","admin-pages.html"].includes(currentPage) ? "لوحة التحكم" : activeLabel;
+    return `<aside class="pk-aside"><div class="admin-rail">
+      <button type="button" id="adminNavToggle" aria-expanded="false" aria-controls="adminNavLinks">${NI.menu}<span>${toggleLabel}</span>${NI.chev}</button>
+      <h2>لوحة التحكم</h2>
+      <nav id="adminNavLinks" class="atabs" aria-label="التنقّل في لوحة التحكم">${links.join("")}</nav>
+    </div></aside>`;
   };
+
+  // The page scripts replace #root when data changes. Delegate to keep each new menu live.
+  if (document.querySelector("main.admin-area")) {
+    App.onUser(user => document.body.classList.toggle("admin-ready",user?.admin === true));
+    document.addEventListener("click", e => {
+      const button=e.target.closest("#adminNavToggle");
+      if(button) button.setAttribute("aria-expanded",String(button.getAttribute("aria-expanded")!=="true"));
+    });
+    document.addEventListener("keydown", e => {
+      if(e.key!=="Escape" || !e.target.closest?.(".pk-aside")) return;
+      const button=document.querySelector('#adminNavToggle[aria-expanded="true"]');
+      if(button){button.setAttribute("aria-expanded","false");button.focus();}
+    });
+  }
 
   // لوحة رابط أوفرلاي OBS مع زر نسخ (تُستعمل بصفحات الأدمن)
   App.manualKey = (name) => "manual_" + (String(name).trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06FF_-]+/g, "") || Math.random().toString(36).slice(2, 8));
