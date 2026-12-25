@@ -4,7 +4,7 @@
   App.shell("giveaways");
   const root = document.getElementById("root");
   const $ = (id) => document.getElementById(id);
-  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-profiles.html")}`;
+  const TABS = `<h1 class="plain">إدارة البروفايلات</h1>${App.adminNav("admin-profiles.html")}`;
   let users = {}, levels = {}, id = new URLSearchParams(location.search).get("id") || "", newImg = {};
 
   App.onUser((u) => {
@@ -45,11 +45,11 @@
       <div class="row" style="gap:8px;margin-bottom:14px;flex-wrap:wrap"><a class="btn ghost small" href="user.html?id=${esc(uid)}">عرض البروفايل العام</a><a class="btn ghost small" href="admin-database.html">بياناته وحظره (قاعدة البيانات)</a></div>
       <h3 style="margin:6px 0 10px">اللفل</h3>
       <div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
-        <div class="field"><label>المستوى (0–100)</label><input id="eL" type="number" min="0" max="100" value="${Lv.levelOf(xp)}"></div>
-        <div class="field"><label>XP</label><input id="eX" type="number" min="0" value="${xp}"></div>
-        <div class="field"><label>شهور الاشتراك</label><input id="eS" type="number" min="0" max="120" value="${lv.subMonths || 0}"></div>
-        <div class="field"><label>الرسائل</label><input id="eM" type="number" min="0" value="${lv.msgs || 0}"></div>
-        <div class="field"><label>ساعات التواجد</label><input id="eH" type="number" min="0" step="0.1" value="${Math.round(((lv.mins || 0) / 60) * 10) / 10}"></div></div>
+        <div class="field"><label for="eL">المستوى (0–100)</label><input id="eL" type="number" min="0" max="100" value="${Lv.levelOf(xp)}"></div>
+        <div class="field"><label for="eX">XP</label><input id="eX" type="number" min="0" value="${xp}"></div>
+        <div class="field"><label for="eS">شهور الاشتراك</label><input id="eS" type="number" min="0" max="120" value="${lv.subMonths || 0}"></div>
+        <div class="field"><label for="eM">الرسائل</label><input id="eM" type="number" min="0" value="${lv.msgs || 0}"></div>
+        <div class="field"><label for="eH">ساعات التواجد</label><input id="eH" type="number" min="0" step="0.1" value="${Math.round(((lv.mins || 0) / 60) * 10) / 10}"></div></div>
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" id="eSave">حفظ اللفل</button><button class="btn danger small" id="eReset">تصفير اللفل</button></div>
       </div>
     <div class="panel"><h3 style="margin-bottom:10px">بادجات يدوية</h3>
@@ -60,7 +60,7 @@
       <div class="csprev"><div class="ubanner" id="aBn"></div><div class="csav" id="aAv"></div></div>
       <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><label class="btn ghost small">رفع صورة<input type="file" id="aAvF" accept="image/*" hidden></label><label class="btn ghost small">رفع بانر<input type="file" id="aBnF" accept="image/*" hidden></label>
         <button class="btn danger small" id="aRmAv">حذف الصورة</button><button class="btn danger small" id="aRmBn">حذف البانر</button></div>
-      <div class="field"><label>النبذة</label><input id="aBio" maxlength="80" value="${esc(typeof cs0.bio === "string" ? cs0.bio : "")}"></div>
+      <div class="field"><label for="aBio">النبذة</label><input id="aBio" maxlength="80" value="${esc(typeof cs0.bio === "string" ? cs0.bio : "")}"></div>
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" id="aSave">حفظ</button><button class="btn danger small" id="aRmAll">حذف كل التخصيص</button></div></div>`;
 
     // صور المعاينة

@@ -21,18 +21,18 @@
   function start() {
     if (started) return; started = true;
     root.innerHTML = `
-      <h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-slots.html")}
+      <h1 class="plain">طلبات السلوتات</h1>${App.adminNav("admin-slots.html")}
       ${App.overlayPanel("overlay-slots.html", "السلوت كول", "بـ OBS: Sources ← Browser ← الصق الرابط. الحجم 440×320 (أو أي حجم بنفس النسبة). بيعرض اللعبة الحالية وقائمة الكولات.")}
-      <div class="panel"><h2>🎰 الإعدادات</h2>
+      <div class="panel"><h2>الإعدادات</h2>
         <div class="arow" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="ainfo"><b>السلوت كول</b> <span style="color:var(--muted)" id="onTxt"></span></div><div class="row"><button class="btn small" id="onBtn"></button></div></div>
         <div class="arow" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="ainfo"><b>كولات متعددة لكل شخص</b> <span style="color:var(--muted)" id="mTxt"></span></div><div class="row"><button class="btn small" id="mBtn"></button></div></div>
         <div class="arow" id="maxRow" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="ainfo"><b>الحد الأقصى لكل شخص</b> <span style="color:var(--muted)">عدد الكولات اللي بيقدر يحطها بنفس الوقت</span></div><div class="row"><div class="field" style="margin:0;width:90px"><input id="maxN" type="number" min="1" max="20"></div><button class="btn ghost small" id="maxSave">حفظ</button></div></div>
       </div>
-      <div class="panel"><h2>➕ إضافة كول يدوياً</h2><div class="form">
-        <div class="field"><label>اسم المشاهد</label><input id="mUser" maxlength="30" autocomplete="off"></div>
-        <div class="field"><label>اللعبة</label><input id="mGame" maxlength="60" autocomplete="off"></div>
+      <div class="panel"><h2>إضافة كول يدوياً</h2><div class="form">
+        <div class="field"><label for="mUser">اسم المشاهد</label><input id="mUser" maxlength="30" autocomplete="off"></div>
+        <div class="field"><label for="mGame">اللعبة</label><input id="mGame" maxlength="60" autocomplete="off"></div>
         <button class="btn primary" id="mAdd">إضافة</button></div></div>
-      <div class="panel"><h2>📋 الكولات <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2><div id="lst"></div>
+      <div class="panel"><h2>الكولات <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2><div id="lst"></div>
         <div class="row" style="margin-top:12px"><button class="btn ghost small" id="clrDone">مسح المنتهية</button><button class="btn danger small" id="clrAll">مسح الكل</button></div></div>`;
     $("onBtn").onclick = () => setCfg({ on: cfg.on !== true });
     $("mBtn").onclick = () => setCfg({ multi: cfg.multi !== true });

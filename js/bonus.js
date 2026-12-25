@@ -34,7 +34,7 @@
   }
 
   const guessOpen = (h) => h.phase === "collecting" && h.guessOpen === true && (!h.guessEndsAt || h.guessEndsAt > App.now());
-  const fmt = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(t / 60), s = t % 60; return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); };
+  const fmt = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), h=Math.floor(t/3600), m = Math.floor(t / 60)%60, s = t % 60; return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); };
   const PH = { collecting: ["جمع البونصات", "open"], opening: ["جاري التفتيح", "open"], ended: ["انتهى", ""] };
 
   function guessBox(hid, h) {
@@ -45,7 +45,7 @@
     if (!open) body = `<span class="hint">التخمين مقفول حالياً</span>`;
     else if (!App.user) body = `<button class="btn primary" data-login="1">سجّل دخول بكيك للتخمين</button>`;
     else if (App.verified === false) body = `<a class="btn primary" href="profile.html">وثّق حسابك أولاً لتخمّن</a>`;
-    else body = `<div class="grow"><input type="number" inputmode="decimal" min="0" step="any" id="g-${hid}" placeholder="إجمالي الربح المتوقع ${esc(h.currency || "$")}" value="${esc(draft[hid] ?? (my ? my.value : ""))}">
+    else body = `<div class="grow"><input type="number" inputmode="decimal" min="0" step="any" aria-label="إجمالي الربح المتوقع" id="g-${hid}" placeholder="إجمالي الربح المتوقع ${esc(h.currency || "$")}" value="${esc(draft[hid] ?? (my ? my.value : ""))}">
         <button class="btn primary" data-guess="${hid}">${my ? "حدّث تخمينك" : "خمّن"}</button></div>`;
     return `<div class="gbox"><div class="gtop"><b>تخمينك</b>${open ? `<span class="badge open">التخمين مفتوح</span>${timer}` : `<span class="badge">مقفول</span>`}</div>
       ${my ? `<div class="mine">تخمينك الحالي: <b>${M(my.value, h.currency)}</b></div>` : ""}${body}

@@ -107,7 +107,7 @@
     const gs = groupOrder();
     $("altsCount").textContent = gs.length ? `(${gs.reduce((n, m) => n + m.length, 0)} حساب)` : "";
     if (!gs.length) { el.innerHTML = '<div class="empty" style="padding:14px">ما في حسابات مكررة مكتشفة 👍</div>'; return; }
-    el.innerHTML = `<div class="utable-wrap"><table class="utable"><thead><tr><th>#</th><th>الحساب</th><th>الحالة</th><th>يوزر ديسكورد</th><th>Discord ID</th><th>مشترك مع</th><th></th></tr></thead><tbody>` +
+    el.innerHTML = `<div class="utable-wrap" role="region" aria-label="حسابات المستخدمين" tabindex="0"><table class="utable"><thead><tr><th>#</th><th>الحساب</th><th>الحالة</th><th>يوزر ديسكورد</th><th>Discord ID</th><th>مشترك مع</th><th></th></tr></thead><tbody>` +
       gs.map((m, i) => m.map((uid, k) => {
         const b = blocked[uid] || {}, ban = bans[uid] || {};
         const links = Object.entries(b.reasons || {}).flatMap(([kind, arr]) => (arr || []).map((o) => `<span class="chip">${esc(nm(o))} <small>${esc(REASON[kind] || kind)}</small></span>`));
@@ -229,9 +229,9 @@
     if (started) return;
     started = true;
     root.innerHTML = `
-      <h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-database.html")}
+      <h1 class="plain">قاعدة البيانات</h1>${App.adminNav("admin-database.html")}
 
-      <div class="panel"><h2>🕵️ Alts — الحسابات المكررة <small id="altsCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>
+      <div class="panel"><h2>Alts — الحسابات المكررة <small id="altsCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>
         <p class="hint" style="text-align:start;margin-bottom:12px">أي حسابين بنفس الديسكورد، أو بنفس الـ IP أو نفس الجهاز، بينلغى توثيقهم تلقائياً وبيظهروا بالجدول. <b>حظر</b>: بيقدر يتفرّج بس، وكل حساباته المرتبطة بتنحظر معه. بعد <b>فك الحظر</b> عن حساب، أي حساب جديد بنفس الجهاز/الـ IP بينحظر لحاله. لو الحسابين لأشخاص مختلفين فعلاً (إخوة بنفس البيت مثلاً) اضغط <b>اعتماد</b>.</p>
         <div class="row" style="margin-bottom:12px;gap:18px">
           <label class="row" style="gap:6px"><input type="checkbox" id="gc_ip"> نفس الـ IP</label>
@@ -243,32 +243,32 @@
         <div class="alist" id="altsList"></div>
       </div>
 
-      <div class="panel"><h2>🔌 ربط شات كيك والبوت</h2>
+      <div class="panel"><h2>ربط شات كيك والبوت</h2>
         <p class="hint" style="text-align:start;margin-bottom:12px;font-size:14px"><span class="dot" id="dot"></span> <span id="chatState">جاري الفحص...</span></p>
         <div class="row"><button class="btn primary" id="crConnect">ربط الشات (للستريمر)</button></div>
       </div>
 
-      <div class="panel"><h2>🤖 أوامر البوت</h2>
+      <div class="panel"><h2>أوامر البوت</h2>
         <p class="hint" style="text-align:start;margin-bottom:12px;font-size:14px" id="botState">جاري الفحص...</p>
         <div class="form">
-          <div class="field"><label>الأمر (بدون !)</label><input id="cName" dir="ltr" maxlength="20" placeholder="dc" autocomplete="off"></div>
-          <div class="field" style="grid-column:span 2"><label>الرد (تقدر تكتب {user} لاسم الشخص)</label><input id="cReply" maxlength="300" placeholder="رابط الديسكورد: https://discord.gg/..."></div>
+          <div class="field"><label for="cName">الأمر (بدون !)</label><input id="cName" dir="ltr" maxlength="20" placeholder="dc" autocomplete="off"></div>
+          <div class="field" style="grid-column:span 2"><label for="cReply">الرد (تقدر تكتب {user} لاسم الشخص)</label><input id="cReply" maxlength="300" placeholder="رابط الديسكورد: https://discord.gg/..."></div>
           <div class="field"><label>&nbsp;</label><button class="btn primary" id="cSave" style="width:100%">حفظ الأمر</button></div>
         </div>
         <div class="alist" id="cmdList" style="margin-top:12px"></div>
         <p class="hint" style="text-align:start;margin-top:10px">الأوامر <b dir="ltr">!g</b> و<b dir="ltr">!mg</b> محجوزة للبونص هانت. كل أمر بيرد مرة كل 10 ثواني بالكثير (عشان ما يتسبّم الشات).</p>
       </div>
 
-      <div class="panel"><h2>⏱️ رسائل البوت المؤقتة</h2>
+      <div class="panel"><h2>رسائل البوت المؤقتة</h2>
         <div class="form">
-          <div class="field" style="grid-column:span 2"><label>نص الرسالة</label><input id="tText" maxlength="400" placeholder="💬 انضموا للديسكورد: https://discord.gg/..."></div>
-          <div class="field"><label>كل كم دقيقة</label><input id="tEvery" type="number" min="1" max="720" value="10" dir="ltr"></div>
+          <div class="field" style="grid-column:span 2"><label for="tText">نص الرسالة</label><input id="tText" maxlength="400" placeholder="💬 انضموا للديسكورد: https://discord.gg/..."></div>
+          <div class="field"><label for="tEvery">كل كم دقيقة</label><input id="tEvery" type="number" min="1" max="720" value="10" dir="ltr"></div>
           <div class="field"><label>&nbsp;</label><button class="btn primary" id="tSave" style="width:100%">إضافة رسالة</button></div>
         </div>
         <div class="alist" id="tList" style="margin-top:12px"></div>
       </div>
 
-      <div class="panel"><h2>📣 تنبيهات الديسكورد</h2>
+      <div class="panel"><h2>تنبيهات الديسكورد</h2>
         <p class="hint" style="text-align:start;margin-bottom:12px;font-size:14px" id="ntState">جاري الفحص...</p>
         <div class="row" style="margin-bottom:12px;gap:18px">
           <label class="row" style="gap:6px"><input type="checkbox" id="nt_giveaway"> مسابقة جديدة</label>
@@ -280,8 +280,8 @@
           <button class="btn primary small" id="ntTest">إرسال رسالة تجربة</button></div>
       </div>
 
-      <div class="panel"><h2>📜 سجل نشاط الأدمن</h2>
-        <div class="utable-wrap"><table class="utable"><thead><tr><th>الوقت</th><th>الأدمن</th><th>العملية</th><th>المسار</th></tr></thead><tbody id="auBody"><tr><td colspan="4" class="msg">جاري التحميل...</td></tr></tbody></table></div>
+      <div class="panel"><h2>سجل نشاط الأدمن</h2>
+        <div class="utable-wrap" role="region" aria-label="سجل الإدارة" tabindex="0"><table class="utable"><thead><tr><th>الوقت</th><th>الأدمن</th><th>العملية</th><th>المسار</th></tr></thead><tbody id="auBody"><tr><td colspan="4" class="msg">جاري التحميل...</td></tr></tbody></table></div>
         <div class="audit-pagination">
           <button class="btn ghost small" type="button" id="auditNewer" disabled><span class="audit-arrow" aria-hidden="true">→</span> <span>الأحدث</span></button>
           <span class="hint"><span>الصفحة</span> <bdi id="auditPage">1</bdi></span>
@@ -290,10 +290,10 @@
         <p class="hint" id="auditStatus" role="status"></p>
       </div>
 
-      <div class="panel"><h2>👥 المستخدمين <small id="uCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>
+      <div class="panel"><h2>المستخدمين <small id="uCount" style="color:var(--muted);font-weight:400;font-size:13px"></small></h2>
         <div class="row" style="margin-bottom:12px"><input id="uSearch" aria-label="البحث عن مستخدم" placeholder="ابحث باسم كيك أو يوزر ديسكورد أو Discord ID" style="flex:1;min-width:180px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,7,15,.5)">
           <button class="btn ghost small" id="uCsv">⬇️ تصدير CSV</button></div>
-        <div class="utable-wrap"><table class="utable"><thead><tr><th>كيك</th><th>الحالة</th><th>يوزر ديسكورد</th><th>Discord ID</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
+        <div class="utable-wrap" role="region" aria-label="حالات الحسابات" tabindex="0"><table class="utable"><thead><tr><th>كيك</th><th>الحالة</th><th>يوزر ديسكورد</th><th>Discord ID</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
       </div>`;
 
     $("cSave").onclick = saveCmd;

@@ -3,7 +3,7 @@
   const { db, esc } = App;
   App.shell("giveaways");
   const root = document.getElementById("root");
-  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-stats.html")}`;
+  const TABS = `<h1 class="plain">إدارة الإحصائيات</h1>${App.adminNav("admin-stats.html")}`;
   const val = (p) => db.ref(p).once("value").then((s) => s.val() || {}).catch(() => ({}));
   const num = (n) => Number(n || 0).toLocaleString("en");
   const DAY = 86400000;

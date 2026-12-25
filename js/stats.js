@@ -79,6 +79,17 @@
     const en = window.I18N && I18N.lang === "en", c = data.counts;
     const note = tab === "lvl" ? (en ? "Level from chat, watch time and subscription" : "المستوى من الشات والتواجد بالبث والاشتراك") : tab === "part" ? (en ? `From the last ${c.g} giveaways` : `من آخر ${c.g} مسابقة`) : tab === "hunt" ? (en ? `From ${c.h} finished bonus hunts` : `من ${c.h} بونص هانت منتهي`) : (en ? `From ${c.t} finished tournaments` : `من ${c.t} بطولة منتهية`);
     root.innerHTML = html ? `<div class="hint" style="margin-bottom:12px">${note}</div>${html}` : '<div class="empty">ما في بيانات لسا</div>';
+    const headings = [...root.querySelectorAll("th")].map(x=>x.textContent);
+    for(const row of root.querySelectorAll("tbody tr")){
+      for(const [index,cell] of [...row.cells].entries()){
+        if(index<2)continue;
+        const label=document.createElement("span");
+        label.className="mobileLabel";
+        label.setAttribute("aria-hidden","true");
+        label.textContent=headings[index];
+        cell.prepend(label);
+      }
+    }
   }
 
   App.onUser(() => render());

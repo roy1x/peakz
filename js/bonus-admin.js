@@ -20,18 +20,18 @@
   function start() {
     if (started) return; started = true;
     root.innerHTML = `
-      <h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-bonus.html")}
+      <h1 class="plain">إدارة البونص هانت</h1>${App.adminNav("admin-bonus.html")}
       ${App.overlayPanel("overlay-bonus.html", "البونص هانت", "بـ OBS: Sources ← Browser ← الصق الرابط. الحجم 440×320 (أو أي حجم بنفس النسبة). بيعرض آخر هانت شغّال تلقائياً: الرصيد، البريك إيفن، قائمة البونصات مع الملاحظات.")}
-      <div class="panel"><h2>➕ هانت جديد</h2><div class="form">
-        <div class="field"><label>العنوان</label><input id="cTitle" placeholder="بونص هانت الجمعة"></div>
-        <div class="field"><label>العملة</label><input id="cCur" value="$" maxlength="4"></div>
-        <div class="field"><label>رصيد البداية (اختياري)</label><input id="cStart" type="number" min="0" step="any" placeholder="1000"></div>
-        <div class="field"><label>جائزة المركز 1</label><input id="cP1" placeholder="$100"></div>
-        <div class="field"><label>جائزة المركز 2</label><input id="cP2" placeholder="$50"></div>
-        <div class="field"><label>جائزة المركز 3</label><input id="cP3" placeholder="$25"></div>
+      <div class="panel"><h2>هانت جديد</h2><div class="form">
+        <div class="field"><label for="cTitle">العنوان</label><input id="cTitle" placeholder="بونص هانت الجمعة"></div>
+        <div class="field"><label for="cCur">العملة</label><input id="cCur" value="$" maxlength="4"></div>
+        <div class="field"><label for="cStart">رصيد البداية (اختياري)</label><input id="cStart" type="number" min="0" step="any" placeholder="1000"></div>
+        <div class="field"><label for="cP1">جائزة المركز 1</label><input id="cP1" placeholder="$100"></div>
+        <div class="field"><label for="cP2">جائزة المركز 2</label><input id="cP2" placeholder="$50"></div>
+        <div class="field"><label for="cP3">جائزة المركز 3</label><input id="cP3" placeholder="$25"></div>
         <div class="field"><label>&nbsp;</label><button class="btn primary" id="cGo" style="width:100%">إنشاء</button></div></div></div>
       <datalist id="notes"><option value="سوبر"><option value="إيبيك"><option value="ميغا"><option value="3 سكاتر"><option value="4 سكاتر"><option value="5 سكاتر"><option value="6 سكاتر"></datalist><div id="active"></div>
-      <div class="panel"><h2>📜 المنتهية</h2><div class="alist" id="done"></div></div>`;
+      <div class="panel"><h2>المنتهية</h2><div class="alist" id="done"></div></div>`;
     document.getElementById("cGo").onclick = create;
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
@@ -103,7 +103,7 @@
       <div class="row" style="margin-bottom:10px"><input class="ci" id="bs-${hid}" data-keep="1" placeholder="اسم السلوت" style="flex:1;min-width:160px" maxlength="60">
         <input class="ci n" id="bb-${hid}" data-keep="1" type="number" min="0" step="any" placeholder="الرهان" style="width:110px">
         <input class="ci" id="bn-${hid}" data-keep="1" list="notes" placeholder="ملاحظة (اختياري): سوبر، إيبيك، 4 سكاتر..." style="flex:1;min-width:150px" maxlength="30">
-        <select class="ci" id="bc-${hid}" data-keep="1" style="width:110px;min-width:0"><option value="g">🟡 ذهبي</option><option value="p">🟣 بنفسجي</option><option value="k">🟢 أخضر</option><option value="r">🔴 أحمر</option><option value="b">🔵 أزرق</option></select>
+        <select class="ci" id="bc-${hid}" aria-label="لون البونص" data-keep="1" style="width:110px;min-width:0"><option value="g">🟡 ذهبي</option><option value="p">🟣 بنفسجي</option><option value="k">🟢 أخضر</option><option value="r">🔴 أحمر</option><option value="b">🔵 أزرق</option></select>
         <button class="btn primary small" data-act="addBonus" data-hid="${hid}">+ أضف بونص</button></div>
       ${S.count ? `<div class="tw"><table class="btable"><thead><tr><th>#</th><th>السلوت</th><th>الرهان</th><th>ملاحظة</th><th>الربح (فتحه)</th><th>x</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="msg">أضف أول بونص.</div>`}
       <h4 class="sub">التخمينات <small id="gc-${hid}" style="color:var(--muted);font-weight:400"></small></h4>

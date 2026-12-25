@@ -31,23 +31,23 @@
     if (started) return;
     started = true;
     root.innerHTML = `
-      <h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin.html")}
+      <h1 class="plain">إدارة المسابقات</h1>${App.adminNav("admin.html")}
 
       ${App.overlayPanel("overlay.html", "المسابقات", "بـ OBS: Sources ← Browser ← الصق الرابط. الحجم 440×320 (أو أي حجم بنفس النسبة، بيتكيّف تلقائياً). بيعرض المسابقة الجارية (الاسم، الجائزة، الفائزين، الوقت، المشاركين) أو \"لا يوجد مسابقات نشطة\".")}
-      <div class="panel"><h2>🎁 مسابقة جديدة</h2>
+      <div class="panel"><h2>مسابقة جديدة</h2>
         <div class="form">
-          <div class="field"><label>العنوان</label><input id="fTitle" placeholder="سحب البث"></div>
-          <div class="field"><label>الجائزة</label><input id="fPrize" placeholder="$50"></div>
-          <div class="field"><label>الكلمة بالشات</label><input id="fKey" value="${esc(C.defaultKeyword)}"></div>
-          <div class="field"><label>مدة الدخول (دقائق)</label><input id="fMin" type="number" min="1" value="10"></div>
-          <div class="field"><label>عدد الفائزين</label><input id="fWin" type="number" min="1" value="1"></div>
+          <div class="field"><label for="fTitle">العنوان</label><input id="fTitle" placeholder="سحب البث"></div>
+          <div class="field"><label for="fPrize">الجائزة</label><input id="fPrize" placeholder="$50"></div>
+          <div class="field"><label for="fKey">الكلمة بالشات</label><input id="fKey" value="${esc(C.defaultKeyword)}"></div>
+          <div class="field"><label for="fMin">مدة الدخول (دقائق)</label><input id="fMin" type="number" min="1" value="10"></div>
+          <div class="field"><label for="fWin">عدد الفائزين</label><input id="fWin" type="number" min="1" value="1"></div>
           <div class="field"><label>&nbsp;</label><button class="btn primary" id="fCreate" style="width:100%">ابدأ المسابقة</button></div>
         </div>
         <p id="fDrawMode" class="hint" role="status"></p>
       </div>
 
-      <div class="panel"><h2>🟢 المسابقات الجارية / بانتظار السحب</h2><div class="alist" id="active"></div></div>
-      <div class="panel"><h2>📜 المنتهية</h2><div class="alist" id="done"></div></div>
+      <div class="panel"><h2>المسابقات الجارية / بانتظار السحب</h2><div class="alist" id="active"></div></div>
+      <div class="panel"><h2>المنتهية</h2><div class="alist" id="done"></div></div>
       <dialog class="extend-dialog" id="extendDraw" aria-labelledby="extendTitle">
         <form id="extendForm">
           <h2 id="extendTitle">تمديد وقت المسابقة</h2>

@@ -31,7 +31,7 @@
     root.innerHTML = (ADMIN ? TABS : `<h1 class="plain">الدعم الفني</h1>`) + `
       <div class="sp" id="sp">
         <aside class="sp-list">
-          <div class="sp-lh">${ADMIN ? `<input id="spq" class="sp-search" placeholder="ابحث بالاسم أو العنوان" autocomplete="off">` : `<button class="btn primary" id="spNew">+ تذكرة جديدة</button>`}</div>
+          <div class="sp-lh">${ADMIN ? `<input aria-label="البحث في التذاكر" id="spq" class="sp-search" placeholder="ابحث بالاسم أو العنوان" autocomplete="off">` : `<button class="btn primary" id="spNew">+ تذكرة جديدة</button>`}</div>
           ${ADMIN ? `<div class="sp-f" id="spF"><button data-f="all" class="on">الكل</button><button data-f="open">مفتوحة</button><button data-f="closed">مغلقة</button></div>` : ""}
           <div class="sp-items" id="spItems"><div class="empty">جاري التحميل...</div></div>
         </aside>

@@ -16,28 +16,52 @@
   }
   poll(); setInterval(poll, 60000);
 
-  // تنقّل الأقسام: نقاط جانبية + ظهور تدريجي
-  (function () {
-    document.documentElement.classList.add("home");
-    const secs = [...document.querySelectorAll(".hmain .pg")], dots = $("hdots");
-    dots.innerHTML = secs.map((s) => `<a href="#${s.id}"></a>`).join("");
-    const ds = [...dots.children];
-    App.onPageVisibility(() => {
-      secs.forEach((section, index) => { ds[index].hidden = section.hidden; });
-      const next = secs.slice(1).find((section) => !section.hidden);
-      const scrollLink = document.querySelector(".hscroll");
-      scrollLink.hidden = !next;
-      if (next) scrollLink.href = "#" + next.id;
+
+  const sections = Array.from(document.querySelectorAll(".classic > .pg"));
+  const items = sections.map(section => {
+    const a = document.createElement("a");
+    a.href = "#" + section.id;
+    $("hdots").append(a);
+    return a;
+  });
+  function sectionNames() {
+    const en = document.documentElement.lang === "en";
+    const names = en ? ["Home","Offers","Leaderboard","Explore","Live events"] :
+      ["الرئيسية","العروض","ليدر بورد","اختصارات الموقع","الفعاليات الجارية"];
+    items.forEach((a,i) => a.setAttribute("aria-label",names[i]));
+  }
+  sectionNames();
+  window.addEventListener("langchange", sectionNames);
+  let current = -1, pending = false;
+  function update() {
+    pending = false;
+    const anchor = innerHeight * .44;
+    let next = 0;
+    sections.forEach((el,i) => {
+      if (!el.hidden && el.getBoundingClientRect().top <= anchor) next = i;
     });
-    if (!("IntersectionObserver" in window)) return;
-    // كل قسم بيعيد حركة ظهوره كل ما توصله (وبيرجع يختفي لما يطلع من الشاشة)
-    const vis = new Map();
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => vis.set(e.target, e.intersectionRatio));
-      let best = null, bestR = 0;
-      secs.forEach((s) => { const r = s.hidden ? 0 : (vis.get(s) || 0); if (r > bestR) { bestR = r; best = s; } if (r >= 0.4) s.classList.add("in"); else if (r < 0.05) s.classList.remove("in"); });
-      if (best) { const i = secs.indexOf(best); ds.forEach((d, k) => d.classList.toggle("on", k === i)); }
-    }, { threshold: [0, 0.05, 0.2, 0.4, 0.6, 0.8, 1] });
-    secs.forEach((s) => { s.classList.add("rv"); io.observe(s); });
-  })();
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) next = sections.length - 1;
+    if (current === next) return;
+    current = next;
+    items.forEach((a,i) => {
+      a.classList.toggle("on",i === next);
+      if (i === next) a.setAttribute("aria-current","location");
+      else a.removeAttribute("aria-current");
+    });
+  }
+  function schedule() {
+    if (!pending) { pending = true; requestAnimationFrame(update); }
+  }
+  App.onPageVisibility(() => {
+    items.forEach((a,i) => a.hidden = sections[i].hidden);
+    const next = sections.slice(1).find(section => !section.hidden);
+    const link = document.querySelector(".hscroll");
+    link.hidden = !next;
+    if (next) link.href = "#" + next.id;
+    schedule();
+  });
+  window.addEventListener("scroll", schedule, {passive:true});
+  window.addEventListener("resize", schedule);
+  if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(document.querySelector(".classic"));
+  schedule();
 })();

@@ -3,7 +3,7 @@
   const { db, esc } = App, root = document.getElementById("root"), MAX = 4, SHOW = 80;
   App.shell("giveaways");
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
-  const tabs = () => `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-payouts.html")}`;
+  const tabs = () => `<h1 class="plain">عناوين الاستلام</h1>${App.adminNav("admin-payouts.html")}`;
   const filters = {
     all: [(a, u) => true, "الكل", "All"],
     complete: [(a, u) => a && u, "مكتمل", "Complete"],

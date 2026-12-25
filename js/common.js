@@ -12,7 +12,7 @@
 
   App.toast = (t) => {
     const el = document.createElement("div");
-    el.className = "toast";
+    el.className = "toast"; el.setAttribute("role","status");
     el.textContent = t;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 2600);
@@ -231,7 +231,7 @@
     bonus: ["bonus.html", "target", "البونص هانت", "bonus", "خمّن الربح واربح الجوائز"],
     tournaments: ["tournaments.html", "bracket", "البطولات", "tournaments", "تحدّي لاعبين بشجرة مباشرة"],
     leaderboard: ["leaderboard.html", "trophy", "ليدر بورد", "leaderboard"],
-    stats: ["stats.html", "trophy", "الإحصائيات", "stats"],
+    stats: ["stats.html", "chart", "الإحصائيات", "stats"],
     offers: ["offers.html", "tag", "العروض", "offers"],
     "rtp-levels": ["rtp-levels.html", "trophy", "مستويات المكافآت"],
     profile: ["profile.html", "user", "بروفايلي"],
@@ -331,64 +331,18 @@
     }, unavailable);
   }
 
-  // ===== حركات الواجهة: إمالة المربعات + دخول تدريجي للكروت =====
-  (function () {
-    const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (rm) return;
-    // 1) إمالة ثلاثية الأبعاد خفيفة للمربعات (.ht) مع لمعة تتبع الماوس. بالأجهزة الي فيها ماوس بس
-    if (matchMedia("(hover: hover)").matches) {
-      let cur = null;
-      const reset = (el) => { el.classList.remove("moving"); el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); };
-      document.addEventListener("pointermove", (e) => {
-        const el = e.target.closest && e.target.closest(".ht");
-        if (cur && cur !== el) { reset(cur); cur = null; }
-        if (!el) return;
-        cur = el; el.classList.add("moving");
-        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        el.style.setProperty("--ry", ((x - 0.5) * 14).toFixed(2) + "deg");
-        el.style.setProperty("--rx", ((0.5 - y) * 12).toFixed(2) + "deg");
-        el.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); el.style.setProperty("--my", (y * 100).toFixed(1) + "%");
-      }, { passive: true });
-      document.addEventListener("pointerleave", () => { if (cur) { reset(cur); cur = null; } }, true);
-    }
-    // 2) دخول الكروت وحدة ورا الثانية: بس لأول ثانيتين ونص من فتح الصفحة (حتى ما تتكرر الحركة مع كل تحديث بيانات)
-    if (/admin|overlay/.test(location.pathname) || /(^|\/)(index(\.html)?)?$/.test(location.pathname)) return;
-    const SEL = ".ticket, .gbox, .panel, .hunt, .tw, .pod, .st-card", t0 = Date.now(); let n = 0;
-    const mark = (el) => { if (el.dataset.stg || el.closest(".top, .toast, .ddp, .umenu")) return; el.dataset.stg = "1"; el.style.setProperty("--d", Math.min(n++, 9) * 70 + "ms"); el.classList.add("stg"); };
-    const mo = new MutationObserver((ms) => {
-      if (Date.now() - t0 > 2500) return mo.disconnect();
-      for (const m of ms) for (const nd of m.addedNodes) if (nd.nodeType === 1) { if (nd.matches(SEL)) mark(nd); nd.querySelectorAll && nd.querySelectorAll(SEL).forEach(mark); }
-    });
-    const start = () => { const m = document.querySelector("main"); if (!m) return; m.querySelectorAll(SEL).forEach(mark); mo.observe(m, { childList: true, subtree: true }); };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  })();
-
   App.shell = function (active) {
-    if (!document.documentElement.classList.contains("fx") && !/overlay/.test(location.pathname)) {
-      document.documentElement.classList.add("fx");
-      const bg = document.createElement("div"); bg.className = "bgfx"; bg.setAttribute("aria-hidden", "true");
-      bg.innerHTML = "<i></i><i></i><i></i><canvas></canvas>"; document.body.prepend(bg);
-      try {
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          const cv = bg.querySelector("canvas"), x = cv.getContext("2d"); let W = 0, H = 0, P = [], raf = 0;
-          const rs = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; P = Array.from({ length: Math.round(Math.min(40, W / 36)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .5, v: Math.random() * .12 + .04, a: Math.random() * .4 + .25 })); };
-          const step = () => { x.clearRect(0, 0, W, H); for (const p of P) { p.y -= p.v; if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.3); x.fillStyle = "rgba(190,210,255," + p.a + ")"; x.fill(); } raf = requestAnimationFrame(step); };
-          rs(); addEventListener("resize", rs); step();
-          document.addEventListener("visibilitychange", () => { cancelAnimationFrame(raf); if (!document.hidden) step(); });
-        }
-      } catch (e) {}
-    }
     if (!document.getElementById("siteFoot")) {
       const f = document.createElement("footer"); f.id = "siteFoot"; f.className = "site-foot";
       f.innerHTML = `© ${new Date().getFullYear()} <b>peakz.live</b> — جميع الحقوق محفوظة<div class="site-foot-links"><a href="faq.html" data-page-link="faq">الأسئلة الشائعة</a><a href="legal.html#privacy" data-page-link="legal">سياسة الخصوصية</a><a href="legal.html#terms" data-page-link="legal">شروط الاستخدام</a></div>`;
       document.body.appendChild(f);
     }
-    const link = (k) => { const [href, , label] = PAGES[k]; return `<a href="${href}" data-page-link="${k}" class="${k === active ? "active" : ""}">${label}</a>`; };
+    const link = (k) => { const [href, , label] = PAGES[k]; return `<a href="${href}" data-page-link="${k}" class="${k === active ? "active" : ""}" ${k===active?'aria-current="page"':""}>${NI[PAGES[k][1]]}<span>${label}</span></a>`; };
     const nav = document.getElementById("nav");
     if (nav) {
       const evOn = EVENTS.includes(active);
       nav.innerHTML = link("home") +
-        `<div class="dd ${evOn ? "active" : ""}" data-page-group="${EVENTS.join(" ")}"><button type="button" class="ddb" id="ddBtn" aria-haspopup="true" aria-expanded="false">الفعاليات ${NI.chev}</button>
+        `<div class="dd ${evOn ? "active" : ""}" data-page-group="${EVENTS.join(" ")}"><button type="button" class="ddb" id="ddBtn" aria-controls="ddPanel" aria-expanded="false">${NI.gift}<span>الفعاليات</span> ${NI.chev}</button>
           <div class="ddp" id="ddPanel" hidden>${EVENTS.map((k) => { const [href, ic, label] = PAGES[k]; return `<a href="${href}" data-page-link="${k}" class="ddi ${k === active ? "active" : ""}"><span class="ddic">${NI[ic]}</span><span><b>${label}</b></span></a>`; }).join("")}</div></div>` +
         link("leaderboard") + link("stats") + link("offers");
       const btn = document.getElementById("ddBtn"), pn = document.getElementById("ddPanel");
@@ -397,7 +351,7 @@
     }
     // شريط سفلي بالجوال
     if (!document.getElementById("mbar")) {
-      const m = document.createElement("nav"); m.id = "mbar"; m.className = "mbar";
+      const m = document.createElement("nav"); m.id = "mbar"; m.className = "mbar"; m.setAttribute("aria-label", "التنقل السريع");
       const mobilePages = ["home", "giveaways", "bonus", "offers", "leaderboard"];
       const mobileLink = (key) => {
         const [href, icon, label] = PAGES[key];
@@ -428,7 +382,7 @@
       });
     }
     const b = document.querySelector(".brand");
-    if (b) b.innerHTML = `<img class="mark" src="img/logo.png" alt=""><span>${esc(C.siteName)}</span>`;
+    if (b) b.innerHTML = `<img class="mark" src="img/brand.webp" width="42" height="42" alt=""><span>${esc(C.siteName)}</span>`;
     const te = document.querySelector(".top-end");
     if (te && window.I18N && I18N.enabled && !document.getElementById("langBtn")) {       // زر اللغة بالشريط
       const lb = document.createElement("button");
@@ -446,7 +400,7 @@
       script.src = "js/notifications.js?v=site-features";
       document.head.appendChild(script);
     }
-    if (!/overlay|admin-support/.test(location.pathname) && !window.__spwLoad) { window.__spwLoad = 1; const sc = document.createElement("script"); sc.src = "js/support-widget.js?v=site-features"; document.body.appendChild(sc); }
+    if (!/overlay|admin-support/.test(location.pathname) && !window.__spwLoad) { window.__spwLoad = 1; const sc = document.createElement("script"); sc.src = "js/support-widget.js?v=9f6d4cd21d"; document.body.appendChild(sc); }
   };
 
   // حالة التوثيق بالشريط: قبل ما توصل القيمة الحقيقية من Firebase نعرض آخر قيمة معروفة (أو لا شيء) بدل ما نومض "غير موثّق"
@@ -467,7 +421,7 @@
     if (!u) { box.innerHTML = `<button class="btn primary" id="loginBtn">تسجيل الدخول بكيك</button>`; document.getElementById("loginBtn").onclick = () => App.login(location.pathname.split("/").pop() || ""); return; }
     const av = u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<div class="av">${esc(u.name[0].toUpperCase())}</div>`;
     box.innerHTML = `<div class="uwrap">
-        <button type="button" class="userchip ${verLabel(u) === "غير موثّق" ? "unv" : ""}" id="uchip" aria-haspopup="true" aria-expanded="false">${av}<div class="un"><b>${esc(u.name)}</b><small>${u.admin ? "أدمن · " : ""}${verLabel(u)}</small></div>${NI.chev}</button>
+        <button type="button" class="userchip ${verLabel(u) === "غير موثّق" ? "unv" : ""}" id="uchip" aria-label="${window.I18N?.lang==="en"?"Account":"حساب"} ${esc(u.name)}" aria-controls="umenu" aria-expanded="false">${av}<div class="un"><b>${esc(u.name)}</b><small>${u.admin ? "أدمن · " : ""}${verLabel(u)}</small></div>${NI.chev}</button>
         <div class="umenu" id="umenu" hidden>
           <a href="profile.html" class="uitem" data-page-link="profile">${NI.user}<span>بروفايلي</span></a>
           <a href="#support" class="uitem" onclick="event.preventDefault();window.openSupport&&openSupport()">${NI.chat}<span>الدعم الفني</span></a>
@@ -534,7 +488,7 @@
   };
   App.overlayPanel = (file, title, hint) => {
     const url = new URL(file, location.href).href;
-    return `<div class="panel"><h2>${esc(title)} — أوفرلاي OBS</h2><div class="ovl"><input readonly value="${esc(url)}" onclick="this.select()"><button class="btn primary small" data-copyurl="${esc(url)}">نسخ الرابط</button><a class="btn ghost small" href="${esc(url)}" target="_blank" rel="noopener">معاينة</a></div><div class="hint" style="margin-top:8px">${hint}</div></div>`;
+    return `<details class="panel obs-panel"><summary>${esc(title)} · OBS</summary><div class="ovl"><input readonly aria-label="رابط بث ${esc(title)}" value="${esc(url)}" onclick="this.select()"><button class="btn primary small" data-copyurl="${esc(url)}">نسخ الرابط</button><a class="btn ghost small" href="${esc(url)}" target="_blank" rel="noopener">معاينة</a></div><div class="hint" style="margin-top:8px">${hint}</div></details>`;
   };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-copyurl]"); if (!b) return;

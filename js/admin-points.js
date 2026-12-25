@@ -3,7 +3,7 @@
   const { db, esc } = App, C = window.CONFIG, root = document.getElementById("root");
   App.shell("giveaways");
   const L = (ar, en) => (window.I18N && I18N.lang === "en" ? en : ar);
-  const TABS = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-points.html")}`;
+  const TABS = `<h1 class="plain">إدارة النقاط</h1>${App.adminNav("admin-points.html")}`;
   const fmt = (n) => Math.floor(n || 0).toLocaleString("en");
   const left = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600); return L(d + " يوم و " + h + " ساعة", d + "d " + h + "h"); };
   const when = (t) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -36,13 +36,13 @@
         <div class="row" style="gap:10px;flex-wrap:wrap">${pz}</div>
         <div class="row" style="justify-content:center"><button class="btn primary" id="pzsave">${L("حفظ الجوائز", "Save prizes")}</button></div></div>
       <div class="panel" style="margin-bottom:14px"><b>${L("زيادة / خصم نقاط", "Add / remove points")}</b>
-        <div class="field"><label>${L("ابحث بالاسم", "Search by name")}</label><input id="psearch" autocomplete="off" placeholder="${L("اكتب اسم المستخدم", "Type a username")}"></div>
+        <div class="field"><label for="psearch">${L("ابحث بالاسم", "Search by name")}</label><input id="psearch" autocomplete="off" placeholder="${L("اكتب اسم المستخدم", "Type a username")}"></div>
         <div id="pres" class="row" style="gap:6px;flex-wrap:wrap"></div>
         <div class="msg" id="ppick" style="text-align:start"></div>
-        <div class="row" style="gap:10px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:120px"><label>${L("عدد النقاط", "Points")}</label><input id="pamt" type="number" min="1" step="1" dir="ltr" placeholder="${L("مثلاً 500", "e.g. 500")}"></div>
-        <div class="field" style="flex:2;min-width:180px"><label>${L("السبب (اختياري)", "Reason (optional)")}</label><input id="preason" maxlength="120"></div></div>
+        <div class="row" style="gap:10px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:120px"><label for="pamt">${L("عدد النقاط", "Points")}</label><input id="pamt" type="number" min="1" step="1" dir="ltr" placeholder="${L("مثلاً 500", "e.g. 500")}"></div>
+        <div class="field" style="flex:2;min-width:180px"><label for="preason">${L("السبب (اختياري)", "Reason (optional)")}</label><input id="preason" maxlength="120"></div></div>
         <div class="row" style="justify-content:center"><button class="btn primary" id="padd">${L("إضافة", "Add")}</button><button class="btn danger" id="psub">${L("خصم", "Remove")}</button></div></div>
-      <div class="panel" style="margin-bottom:14px"><b>${L("الأعلى (50)", "Top 50")}</b><div class="utable-wrap"><table class="utable"><thead><tr><th>#</th><th>${L("الاسم", "Name")}</th><th>${L("النقاط", "Points")}</th><th>${L("جيفتات", "Gifts")}</th><th></th></tr></thead><tbody id="ptop"></tbody></table></div></div>
+      <div class="panel" style="margin-bottom:14px"><b>${L("الأعلى (50)", "Top 50")}</b><div class="utable-wrap" role="region" aria-label="حسابات المستخدمين" tabindex="0"><table class="utable"><thead><tr><th>#</th><th>${L("الاسم", "Name")}</th><th>${L("النقاط", "Points")}</th><th>${L("جيفتات", "Gifts")}</th><th></th></tr></thead><tbody id="ptop"></tbody></table></div></div>
       <div class="panel"><b>${L("آخر العمليات", "Recent actions")}</b><div id="plog" class="msg" style="text-align:start"></div></div>`;
     document.getElementById("preset").onclick = async () => {
       if (!confirm(L("متأكد؟ رح تنمسح نقاط كل الناس ويبدأ دور جديد. أعلى 10 بينحفظوا بالأرشيف.", "Are you sure? Everyone's points will be wiped and a new round starts. The top 10 are saved to the archive."))) return;

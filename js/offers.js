@@ -94,7 +94,7 @@
         <p class="rtp-wager-terms">${L('للأعمار', 'Ages')} <bdi dir="ltr">18+</bdi> ${L('وفي المناطق المسموح بها فقط.', 'and permitted jurisdictions only.')}</p>
         <div class="rtp-actions"><a class="btn ghost small" href="${WAGER_POINTS_ANNOUNCEMENT}" target="_blank" rel="noopener">${L('إعلان العرض الرسمي', 'Official offer announcement')}</a></div>
       </div>
-      <img class="rtp-wager-image" src="img/offer-lunatic-wager-points.jpg" alt="${L('صورة عرض نقاط الرهان من RTP.BET وLunatic Labs', 'RTP.BET and Lunatic Labs wager points offer artwork')}" width="800" height="450" loading="lazy" decoding="async">
+      <img loading="lazy" decoding="async" width="550" height="309" class="rtp-wager-image" src="img/offer-lunatic-wager-points.jpg" alt="${L('صورة عرض نقاط الرهان من RTP.BET وLunatic Labs', 'RTP.BET and Lunatic Labs wager points offer artwork')}" width="800" height="450" loading="lazy" decoding="async">
     </section>`;
   }
 
@@ -114,7 +114,7 @@
     ];
     const isEnded = (card) => Date.parse(card.endsAt) <= now;
     const tournamentCard = ({ title, image, prizes, endsAt }, ended) => `<article class="rtp-tournament rtp-tournament-${image}" data-offer-key="${image}">
-      <div class="rtp-tournament-art"><img src="img/offer-${image}.webp" alt="" width="408" height="546" decoding="async"></div>
+      <div class="rtp-tournament-art"><img loading="lazy" src="img/offer-${image}.webp" alt="" width="408" height="546" decoding="async"></div>
       <div class="rtp-tournament-info">
         <div class="rtp-card-title"><h3>${title}</h3><span class="rtp-offer-status" data-ended="${ended}">${ended ? L('انتهى', 'Ended') : L('مفتوح', 'Open')}</span></div>
         <strong class="rtp-tournament-prize">${amount(prizeTotal(prizes))}</strong>

@@ -8,7 +8,7 @@
   const featuredLink = document.getElementById("homeFeaturedLink");
   let giveaways = null, hunts = {}, tournaments = {};
   const linkedGiveaways = new Map();
-  let timer, eventMarkup = "", featuredHref = "";
+  let timer, eventMarkup = "";
 
   const url = (page, id) => page + ".html#event-" + encodeURIComponent(id);
   const isOpen = (g, now) => g?.status === "open" && Number(g.endsAt) > now;
@@ -16,7 +16,7 @@
   function timeLeft(ms) {
     const minutes = Math.max(1, Math.ceil(ms / 60000));
     const d = Math.floor(minutes / 1440), h = Math.floor(minutes / 60) % 24, m = minutes % 60;
-    return d ? d + "d " + h + "h" : h ? h + "h " + m + "m" : m + "m";
+    return d ? d + "d " + h + "h" : String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
   }
 
   function collectEvents(now) {
@@ -62,35 +62,49 @@
     openEvents.sort((a, b) => deadline(a) - deadline(b));
     const first = openEvents[0];
 
-    featured.hidden = !first;
-    if (first && featuredHref !== first.href) {
-      featuredTitle.textContent = first.title || first.type;
+    const byId=id=>document.getElementById(id);
+    featured.hidden = !(first?.prize || first?.endsAt);
+    byId("classicEvent").hidden = featuredLink.hidden = !first;
+    const title=first?.title || first?.type || "PEAKZ";
+    if(featuredTitle.textContent!==title) featuredTitle.textContent=title;
+    featuredTitle.classList.toggle("long",title.length>21);
+    if (first) {
       featuredLink.href = first.href;
-      featuredLink.textContent = first.action;
+      featuredLink.querySelector('span').textContent = first.action;
+      byId("prizeCell").hidden=!first.prize;
+      byId("leadPrize").textContent=first.prize||"";
+      byId("timeCell").hidden=!first.endsAt;
+      byId("leadTime").dataset.until=first.endsAt||0;
     }
-    if (first && featuredTitle.textContent !== (first.title || first.type)) featuredTitle.textContent = first.title || first.type;
-    featuredHref = first?.href || "";
-
-    const cards = [...openEvents, ...events.filter((event) => !event.open)].slice(0, 4);
-    const html = cards.length ? '<div class="hx-grid"><div><div class="hx-h"><h2>الفعاليات الجارية</h2></div><div class="hx-ev">' +
-      cards.map((event) => {
-        const time = event.type === "مسابقة" && event.open ? ` <bdi data-end="${event.endsAt}"></bdi>` : "";
-        return `<a class="panel hx-c" href="${esc(event.href)}"><small>${event.type}</small><h3>${esc(event.title || event.type)}</h3>
-          ${event.prize ? `<div class="hx-p">${esc(event.prize)}</div>` : ""}
-          <div class="hx-t">${event.status}${time}</div><span class="btn ${event.open ? "primary" : "ghost"} small">${event.open ? "شارك الآن" : "التفاصيل"}</span></a>`;
-      }).join("") + "</div></div></div>" : "";
-    if (html !== eventMarkup) {
-      eventsBox.innerHTML = html;
-      eventMarkup = html;
-    }
-    eventsBox.querySelectorAll("[data-end]").forEach((countdown) => {
-      const label = timeLeft(Number(countdown.dataset.end) - now);
-      if (countdown.textContent !== label) countdown.textContent = label;
-    });
-
-    const nextDeadline = openEvents.find((event) => event.endsAt);
-    if (nextDeadline) timer = setTimeout(renderEvents, Math.min(60000, Math.max(1, nextDeadline.endsAt - now)));
+    const cards = [...openEvents, ...events.filter(e => !e.open)].slice(0, 4);
+    const html = !cards.length ? "" : '<div class="sectionTitle"><h2>الفعاليات الجارية</h2></div><div class="classicCards">' + cards.map((e,i) => {
+      const art = e.page === "giveaways" && i === cards.findIndex(c => c.page === "giveaways");
+      const when = e.endsAt ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><bdi dir="ltr" data-end="'+e.endsAt+'"></bdi>' : esc(e.status);
+      return '<a class="classicCard panel" href="'+esc(e.href)+'">' +
+        '<div class="eventArt '+(art?"eventPicture":"")+'"><img loading="lazy" alt="" src="img/'+(art?"hero-sm.webp":"p-"+e.page+".svg")+'"></div>' +
+        '<div class="cardBody"><div class="eventMeta"><small>'+e.type+'</small><span class="when">'+when+'</span></div>' +
+        '<h3 dir="auto">'+esc(e.title||e.type)+'</h3>' +
+        '<div class="eventAction"><span>'+ (e.open ? e.action : (document.documentElement.lang==="en" ? "View details" : "عرض التفاصيل")) +'</span>' +
+        (e.prize ? '<bdi dir="auto">'+esc(e.prize)+'</bdi>' : '') + '</div></div></a>';
+    }).join("") + '</div>';
+    if (html !== eventMarkup) { eventsBox.innerHTML = html; eventMarkup = html; }
+    tick();
+    const timed=openEvents.find(e=>e.endsAt);
+    if(timed) timer=setTimeout(renderEvents,Math.min(60000,Math.max(20,timed.endsAt-now)));
   }
+  function tick(){
+    const t = document.getElementById("leadTime");
+    if(t.dataset.until) {
+      const sec=Math.max(0,Math.ceil((Number(t.dataset.until)-App.now())/1000));
+      t.textContent=[Math.floor(sec/3600), Math.floor(sec/60)%60, sec%60].map(n=>String(n).padStart(2,"0")).join(":");
+    }
+    for (const el of eventsBox.querySelectorAll("[data-end]")){
+      const left=Number(el.dataset.end)-App.now();
+      const value=timeLeft(Math.max(left,0));
+      if(el.textContent!==value)el.textContent=value;
+    }
+  }
+  setInterval(()=>{if(!document.hidden)tick()},1000);
 
   function watchRegistrationGiveaways() {
     if (!giveaways) return;
@@ -135,10 +149,7 @@
     }
 
     const item = (w) => `<div class="panel"><i>${esc((w.name || "?")[0].toUpperCase())}</i><div><b>${App.isPageListed("user") && /^kick_\d+$/.test(w.uid) ? `<a href="user.html?id=${w.uid}">${esc(w.name)}</a>` : esc(w.name)}</b><small>${esc(w.prize)}</small></div></div>`;
-    let seq = wins.slice(0, 16);
-    while (seq.length < 8) seq = seq.concat(seq);
-    const one = seq.map(item).join("");
-    winnersBox.innerHTML = `<div class="hx-h"><h2>آخر الفائزين</h2></div><div class="hx-w"><div class="hx-wt" style="--dur:${Math.max(25, seq.length * 4)}s">${one}${one}</div></div>`;
+    winnersBox.innerHTML = '<div class="sectionTitle"><h2>آخر الفائزين</h2></div><div class="prizeStrip">'+wins.slice(0, 16).map(item).join("")+"</div>";
   }
 
   const watch = (path, count, update) => db.ref(path).orderByChild("createdAt").limitToLast(count)
@@ -163,6 +174,7 @@
     renderWinners();
     renderEvents();
   });
+  window.addEventListener("langchange", renderEvents);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) renderEvents();
   });

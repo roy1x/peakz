@@ -26,6 +26,22 @@
   const $ = (id) => document.getElementById(id);
   const fab = $("spwFab"), panel = $("spwPanel"), V = $("spwV");
 
+  const compact=matchMedia("(max-width:1320px)");
+  const slot=document.querySelector(".top-end");
+  const position=()=>{
+    if(slot && compact.matches)slot.insertBefore(fab,slot.querySelector("#userbox"));
+    else wrap.prepend(fab);
+  };
+  position();
+  compact.addEventListener("change",position);
+  fab.setAttribute("aria-controls","spwPanel");
+  fab.setAttribute("aria-expanded","false");
+  const refresh=()=>{fab.setAttribute("aria-expanded",String(!panel.hidden));
+    if(panel.hidden) fab.focus({preventScroll:true});
+    else panel.querySelector("#spwX,#spwX2,#spwBk")?.focus({preventScroll:true});
+  };
+  new MutationObserver(refresh).observe(panel,{attributeFilter:["hidden"]});
+  document.addEventListener("click",e=>{if(open&&e.target.closest(".top")&&!e.target.closest("#spwFab,.uwrap")){open=false;panel.hidden=true;fab.classList.remove("on")}});
   fab.onclick = () => {
     if (me && me.admin) { location.href = "admin-support.html"; return; }
     open = !open; panel.hidden = !open; fab.classList.toggle("on", open);

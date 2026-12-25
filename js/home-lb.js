@@ -29,5 +29,15 @@
   db.ref("ptsPrizes").on("value", (s) => { prizes = s.val() || {}; render(); });
   window.addEventListener("langchange", render);
   App.onPageVisibility(render);
-  setInterval(() => { if (meta && meta.endsAt) render(); }, 1000);
+  function updateTime() {
+    if (!meta?.endsAt || document.hidden || box.hidden) return;
+    const left = Math.max(0, Math.floor((meta.endsAt - App.now()) / 1000));
+    const values = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+    box.querySelectorAll(".ccl-cd b").forEach((el, i) => {
+      const value = String(values[i]).padStart(2, "0");
+      if (el.textContent !== value) el.textContent = value;
+    });
+  }
+  document.addEventListener("visibilitychange",updateTime);
+  setInterval(updateTime,1000);
 })();

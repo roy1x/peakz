@@ -11,9 +11,11 @@
 
   const tabs = document.querySelectorAll(".tabs button");
   function select(next) {
+    tabs.forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.tab===next)));
     tab = next;
     tabs.forEach((button) => button.classList.toggle("on", button.dataset.tab === tab));
   }
+  select(tab);
   tabs.forEach((button) => {
     button.onclick = () => {
       linkedHash = "";
@@ -52,15 +54,15 @@
       ? g.drawProof.winnerOrder.map((uid) => g.winners?.[uid]).filter(Boolean)
       : Object.values(g.winners || {});
     const mine = App.user && ent[App.user.uid];
-    const badge = done ? '<span class="badge">COMPLETED</span>' : open ? '<span class="badge open">LIVE</span>' : '<span class="badge wait">PENDING DRAW</span>';
+    const badge = done ? '<span class="badge">منتهية</span>' : open ? '<span class="badge open">مفتوحة</span>' : '<span class="badge wait">بانتظار السحب</span>';
     let action = "";
     if (!done) {
       if (open) {
         const btn = !App.user ? `<button class="btn primary" data-login="1">سجّل دخول بكيك للمشاركة</button>`
-          : mine ? `<button class="btn ghost" disabled>✓ تم دخولك السحب</button>`
+          : mine ? `<button class="btn ghost is-entered" disabled>✓ تمت المشاركة</button>`
           : App.verified === false ? `<a class="btn primary" href="profile.html">وثّق حسابك أولاً لتدخل</a>`
           : `<button class="btn primary" data-enter="${gid}">ادخل السحب</button>`;
-        action = `<div class="timer" data-end="${g.endsAt}">${fmt(g.endsAt - App.now())}</div>${btn}
+        action = `<div class="timer" role="timer" data-end="${g.endsAt}">${fmt(g.endsAt - App.now())}</div>${btn}
           <div class="hint">أو اكتب <code>${esc(g.keyword || C.defaultKeyword)}</code> بشات ${esc(C.streamerSlug)} على كيك</div>`;
       } else {
         action = `<div class="timer wait">انتهى وقت الدخول — بانتظار السحب على البث</div>`;
@@ -71,7 +73,7 @@
         : `<div class="hint">لا يوجد فائزون</div>`;
     }
     return `<div class="ticket" id="event-${esc(gid)}">
-      <div class="t-stub">${badge}<div class="big">${esc(g.prize || "—")}</div><small>الجائزة</small></div>
+      <div class="t-stub"><img src="img/p-${g.tournament?"tournaments":"giveaways"}.svg" alt="" width="62" height="62">${badge}${g.prize?`<div class="big" dir="auto">${esc(g.prize)}</div><small>الجائزة</small>`:g.tournament?"<small>بطولة</small>":""}</div>
       <div class="t-body"><h3>${esc(g.title)}</h3>
         <div class="meta"><span><b>${count}</b> مشارك</span><span><b>${g.winnersCount || 1}</b> فائز</span></div>
         ${action}
@@ -97,6 +99,8 @@
       el.innerHTML = `<div class="empty"><div>${tab === "current" ? "ما في سحوبات حالياً، ترقّب البث قريباً" : "لا توجد مسابقات سابقة"}</div></div>`;
       return;
     }
+    const target = location.hash.slice(7);
+    if (location.hash.startsWith("#event-") && list.includes(target)) list.unshift(...list.splice(list.indexOf(target),1));
     el.innerHTML = `<div class="tickets">${list.map((id) => card(id, draws[id])).join("")}</div>`;
     el.querySelectorAll("[data-login]").forEach((b) => (b.onclick = () => App.login("giveaways.html")));
     el.querySelectorAll("[data-enter]").forEach((b) => (b.onclick = () => enter(b.dataset.enter, b)));

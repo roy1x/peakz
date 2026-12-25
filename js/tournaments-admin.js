@@ -19,20 +19,20 @@
 
   function start() {
     if (started) return; started = true;
-    root.innerHTML = `<h1 class="plain">لوحة التحكم</h1>${App.adminNav("admin-tournaments.html")}
+    root.innerHTML = `<h1 class="plain">إدارة البطولات</h1>${App.adminNav("admin-tournaments.html")}
       ${App.overlayPanel("overlay-tournament.html", "البطولات", "بـ OBS: Sources ← Browser ← الصق الرابط. الحجم 440×320 (أو أي حجم بنفس النسبة). بيعرض آخر بطولة شغّالة: التسجيل، القرعة، المباراة الحالية والنتائج، ثم البطل.")}
-      <div class="panel"><h2>➕ بطولة جديدة</h2><div class="form">
-        <div class="field"><label>العنوان</label><input id="cTitle" placeholder="بطولة السلوتات"></div>
-        <div class="field"><label>عدد اللاعبين</label><select id="cMax"><option>8</option><option selected>16</option><option>32</option></select></div>
-        <div class="field"><label>كلمة الدخول بالشات</label><input id="cKey" placeholder="${esc(C.defaultKeyword)}"></div>
-        <div class="field"><label>مدة التسجيل (دقائق)</label><input id="cMin" type="number" min="1" value="10"></div>
-        <div class="field"><label>عملة</label><input id="cCur" value="$" maxlength="4"></div>
-        <div class="field"><label>جائزة البطل</label><input id="cP1" placeholder="$200"></div>
-        <div class="field"><label>جائزة الوصيف</label><input id="cP2" placeholder="$100"></div>
-        <div class="field"><label>جائزة المركز 3</label><input id="cP3" placeholder="$50"></div>
-        <div class="field" style="grid-column:1/-1"><label>ملاحظة / القوانين (اختياري)</label><input id="cNote" placeholder="كل مباراة: سلوت وبونص واحد"></div>
+      <div class="panel"><h2>بطولة جديدة</h2><div class="form">
+        <div class="field"><label for="cTitle">العنوان</label><input id="cTitle" placeholder="بطولة السلوتات"></div>
+        <div class="field"><label for="cMax">عدد اللاعبين</label><select id="cMax"><option>8</option><option selected>16</option><option>32</option></select></div>
+        <div class="field"><label for="cKey">كلمة الدخول بالشات</label><input id="cKey" placeholder="${esc(C.defaultKeyword)}"></div>
+        <div class="field"><label for="cMin">مدة التسجيل (دقائق)</label><input id="cMin" type="number" min="1" value="10"></div>
+        <div class="field"><label for="cCur">عملة</label><input id="cCur" value="$" maxlength="4"></div>
+        <div class="field"><label for="cP1">جائزة البطل</label><input id="cP1" placeholder="$200"></div>
+        <div class="field"><label for="cP2">جائزة الوصيف</label><input id="cP2" placeholder="$100"></div>
+        <div class="field"><label for="cP3">جائزة المركز 3</label><input id="cP3" placeholder="$50"></div>
+        <div class="field" style="grid-column:1/-1"><label for="cNote">ملاحظة / القوانين (اختياري)</label><input id="cNote" placeholder="كل مباراة: سلوت وبونص واحد"></div>
         <div class="field"><label>&nbsp;</label><button class="btn primary" id="cGo" style="width:100%">إنشاء وفتح التسجيل</button></div></div></div>
-      <div id="active"></div><div class="panel"><h2>📜 المنتهية</h2><div class="alist" id="done"></div></div>`;
+      <div id="active"></div><div class="panel"><h2>المنتهية</h2><div class="alist" id="done"></div></div>`;
     document.getElementById("cGo").onclick = create;
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
